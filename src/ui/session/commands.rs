@@ -74,6 +74,7 @@ impl Session {
         }
         self.finished();
         self.page = Page::Connecting;
+        self.unseen = false;
         self.connecting
             .set_title(&i18n("Running the Command Before Connecting…"));
         self.connecting.set_description(None);

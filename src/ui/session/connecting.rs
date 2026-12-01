@@ -38,6 +38,7 @@ impl Session {
             self.finished();
         }
         self.page = Page::Connecting;
+        self.unseen = false;
         self.connecting.set_title(&i18n_f(
             "Connecting to {name}…",
             &[("name", &self.connection.title())],

@@ -47,13 +47,22 @@ impl Session {
                     &[("name", &self.connection.title())],
                 ));
                 self.page = Page::Connecting;
+                self.unseen = false;
             }
             Event::Connected { width, height } => {
                 tracing::info!("connected, {width}×{height}");
                 self.info.facts.borrow_mut().connected(width, height);
                 // A reactivation reports the desktop again; only a new
                 // connection counts.
-                if self.page != Page::Desktop {
+                if self.page != Page::Desktop && !self.unseen {
+                    // The last connection's picture would show until the
+                    // first frame, and parts of it after: the connecting
+                    // page stays until then, and the picture starts empty.
+                    self.unseen = true;
+                    self.display.clear();
+                    for display in self.spread.iter().flat_map(|s| s.displays()) {
+                        display.clear();
+                    }
                     let _ = sender.output(SessionOutput::Connected(self.connection.id.clone()));
                     self.tell_clipboard(sender);
                     // The window may have changed size while the session
@@ -63,8 +72,10 @@ impl Session {
                         handle.send(remote::Command::Layout(spread.layout.clone()));
                     }
                 }
-                self.page = Page::Desktop;
-                self.display.grab_focus();
+                if !self.unseen {
+                    self.page = Page::Desktop;
+                    self.display.grab_focus();
+                }
                 if std::mem::take(&mut self.remember) {
                     let _ = sender.output(SessionOutput::Remember {
                         id: self.connection.id.clone(),
@@ -77,6 +88,10 @@ impl Session {
             Event::Frame(frame) => {
                 self.info.facts.borrow_mut().frame();
                 self.display.show_frame(frame);
+                if std::mem::take(&mut self.unseen) {
+                    self.page = Page::Desktop;
+                    self.display.grab_focus();
+                }
                 self.check_size_kept(sender);
                 if let (Some(spread), Some(texture)) = (&self.spread, self.display.texture()) {
                     for display in spread.displays() {
@@ -157,7 +172,8 @@ impl Session {
     }
 
     fn ended(&mut self, ending: Ending, sender: &ComponentSender<Self>) {
-        let was_connected = self.page == Page::Desktop;
+        let unseen = std::mem::take(&mut self.unseen);
+        let was_connected = self.page == Page::Desktop || unseen;
         if !matches!(ending, Ending::Closed) {
             let _ = sender.output(SessionOutput::Stopped(self.connection.id.clone()));
         }

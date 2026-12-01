@@ -392,6 +392,14 @@ impl Display {
         self.imp().texture.borrow().clone()
     }
 
+    /// Forget the desktop shown, before a new connection's first frame.
+    pub(crate) fn clear(&self) {
+        if self.imp().texture.take().is_some() {
+            self.refresh_cursor();
+            self.queue_draw();
+        }
+    }
+
     /// Show only the part of the desktop from `start` on, one pixel to one:
     /// this monitor's part of a desktop spread over several.
     pub(crate) fn set_viewport(&self, start: Option<(i32, i32)>) {

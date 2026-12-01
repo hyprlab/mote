@@ -57,6 +57,10 @@ pub(crate) struct Session {
     reconnect: bool,
     keyboard_layout: u32,
     page: Page,
+    /// Connected, with the desktop's first frame still to come: the
+    /// connecting page stays until it does, rather than an empty or stale
+    /// picture.
+    unseen: bool,
     /// The account to sign in with: the profile's, or what was typed.
     username: String,
     domain: String,
@@ -368,6 +372,7 @@ impl Component for Session {
             gateway_password: Password::default(),
             remember: false,
             page: Page::Connecting,
+            unseen: false,
             handle: None,
             clipboard: None,
             address: connection.address(),
@@ -672,7 +677,7 @@ impl Component for Session {
                 if resizes == self.resizes
                     && self.spread.is_none()
                     && self.scaling == Scaling::Resize
-                    && self.page == Page::Desktop
+                    && (self.page == Page::Desktop || self.unseen)
                     && let (Some(handle), Some((width, height, scale))) =
                         (&self.handle, self.desktop_size())
                 {
