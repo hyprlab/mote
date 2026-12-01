@@ -64,6 +64,11 @@
   </supports>
 
   <releases>
+    <release version="1.6.1" date="2026-12-01" type="stable">
+      <description>
+        <p>A reconnecting session keeps its spinner until the desktop's first new frame arrives.</p>
+      </description>
+    </release>
     <release version="1.6.0" date="2026-11-14" type="stable">
       <description>
         <p>Mote speaks Italian.</p>

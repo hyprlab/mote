@@ -4,7 +4,7 @@
 %global debug_package %{nil}
 
 Name:           mote
-Version:        1.6.0
+Version:        1.6.1
 Release:        1%{?dist}
 Summary:        Connect to Linux desktops over RDP and VNC
 License:        AGPL-3.0-or-later
@@ -73,6 +73,9 @@ done
 %{_datadir}/icons/hicolor/symbolic/apps/%{appid}-symbolic.svg
 
 %changelog
+* Tue Dec 01 2026 Hyprlab <hyprlab@proton.me> - 1.6.1-1
+- A reconnecting session keeps its spinner until the first new frame
+
 * Sat Nov 14 2026 Hyprlab <hyprlab@proton.me> - 1.6.0-1
 - The Italian translation
 
