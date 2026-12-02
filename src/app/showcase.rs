@@ -15,7 +15,7 @@
 //!   `keys:<name>` sends a combination from its Send Keys menu,
 //!   `screenshot` takes a screenshot, `view-only:<1|0>` sets that, `menu`
 //!   opens its menu, `info` its Connection Info window, captured as
-//!   `<file>-info.png`, and
+//!   `<file>-info.png`, `h264-help` its Get H.264 Video dialog, and
 //!   `all-monitors` spreads it over every monitor, whose windows are
 //!   captured too, as `<file>-2.png` and on.
 //!   `delay:<seconds>` makes the steps after it wait that long; `bottom`
@@ -91,7 +91,7 @@ impl AppModel {
                 }
                 (
                     name @ ("detach" | "fullscreen" | "scaling" | "keys" | "screenshot"
-                    | "view-only" | "all-monitors" | "info" | "menu"),
+                    | "view-only" | "all-monitors" | "info" | "menu" | "h264-help"),
                     argument,
                 ) => {
                     send(AppMsg::ShowcaseSession(format!("{name}:{argument}")));
@@ -139,6 +139,7 @@ impl AppModel {
             Some(("all-monitors", _)) => SessionInput::AllMonitors,
             Some(("info", _)) => SessionInput::ShowInfo,
             Some(("menu", _)) => SessionInput::OpenMenu,
+            Some(("h264-help", _)) => SessionInput::H264Help,
             _ => SessionInput::ToggleFullscreen,
         });
     }
