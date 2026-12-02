@@ -224,6 +224,9 @@ msgstr ""
 msgid "Rename"
 msgstr ""
 
+msgid "Check for Updates…"
+msgstr ""
+
 msgid "Disconnect"
 msgstr ""
 
@@ -730,6 +733,23 @@ msgid ""
 msgstr ""
 
 msgid ""
+"Windows sends H.264 for the whole screen only when a policy asks for it. In "
+"the Local Group Policy Editor (gpedit.msc), under Computer Configuration › "
+"Administrative Templates › Windows Components › Remote Desktop Services › "
+"Remote Desktop Session Host › Remote Session Environment, turn on "
+"“Prioritize H.264/AVC 444 graphics mode for Remote Desktop Connections” and "
+"“Configure H.264/AVC hardware encoding for Remote Desktop Connections”."
+msgstr ""
+
+msgid "Or set both in a terminal run as administrator:"
+msgstr ""
+
+msgid ""
+"It sends the whole screen only as AVC444, so the connection’s codec has to "
+"be Best Available."
+msgstr ""
+
+msgid ""
 "Fedora’s xrdp encodes H.264 with OpenH264, which Fedora ships as an empty "
 "placeholder. Swap in Cisco’s build, and install the Xorg back end that H.264 "
 "needs:"
@@ -811,16 +831,6 @@ msgstr ""
 msgid "It needs the VA-API driver:"
 msgstr ""
 
-msgid ""
-"{name} ended the session because it could not send its picture as H.264 "
-"video. Installing what it is missing fixes that."
-msgstr ""
-
-msgid ""
-"{name} is not sending its picture as H.264 video, which is smoother and uses "
-"less of the network. Installing what it is missing fixes that."
-msgstr ""
-
 msgid "Remote Computer"
 msgstr ""
 
@@ -839,6 +849,21 @@ msgstr ""
 msgid "Get H.264 Video"
 msgstr ""
 
+msgid ""
+"{name} ended the session because it could not send its picture as H.264 "
+"video. Installing what it is missing fixes that."
+msgstr ""
+
+msgid ""
+"{name} is not sending its picture as H.264 video, which is smoother and uses "
+"less of the network. Changing two of its settings fixes that."
+msgstr ""
+
+msgid ""
+"{name} is not sending its picture as H.264 video, which is smoother and uses "
+"less of the network. Installing what it is missing fixes that."
+msgstr ""
+
 msgid "Choose…"
 msgstr ""
 
@@ -852,6 +877,9 @@ msgid "Then restart the server, and connect again:"
 msgstr ""
 
 msgid "Then restart the computer, and connect again."
+msgstr ""
+
+msgid "Then connect again."
 msgstr ""
 
 msgid "Copy"

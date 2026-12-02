@@ -232,6 +232,9 @@ msgstr "Rinomina gruppo"
 msgid "Rename"
 msgstr "Rinomina"
 
+msgid "Check for Updates…"
+msgstr ""
+
 msgid "Disconnect"
 msgstr "Disconnetti"
 
@@ -754,6 +757,23 @@ msgstr ""
 "codificarlo."
 
 msgid ""
+"Windows sends H.264 for the whole screen only when a policy asks for it. In "
+"the Local Group Policy Editor (gpedit.msc), under Computer Configuration › "
+"Administrative Templates › Windows Components › Remote Desktop Services › "
+"Remote Desktop Session Host › Remote Session Environment, turn on "
+"“Prioritize H.264/AVC 444 graphics mode for Remote Desktop Connections” and "
+"“Configure H.264/AVC hardware encoding for Remote Desktop Connections”."
+msgstr ""
+
+msgid "Or set both in a terminal run as administrator:"
+msgstr ""
+
+msgid ""
+"It sends the whole screen only as AVC444, so the connection’s codec has to "
+"be Best Available."
+msgstr ""
+
+msgid ""
 "Fedora’s xrdp encodes H.264 with OpenH264, which Fedora ships as an empty "
 "placeholder. Swap in Cisco’s build, and install the Xorg back end that H.264 "
 "needs:"
@@ -866,20 +886,6 @@ msgstr ""
 msgid "It needs the VA-API driver:"
 msgstr "Richiede il driver VA-API:"
 
-msgid ""
-"{name} ended the session because it could not send its picture as H.264 "
-"video. Installing what it is missing fixes that."
-msgstr ""
-"{name} ha terminato la sessione perché non poteva inviare l’immagine come "
-"video H.264. Installare ciò che manca risolve il problema."
-
-msgid ""
-"{name} is not sending its picture as H.264 video, which is smoother and uses "
-"less of the network. Installing what it is missing fixes that."
-msgstr ""
-"{name} non sta inviando l’immagine come video H.264, che è più fluido e usa "
-"meno rete. Installare ciò che manca risolve il problema."
-
 msgid "Remote Computer"
 msgstr "Computer remoto"
 
@@ -898,6 +904,28 @@ msgstr "Sul computer remoto"
 msgid "Get H.264 Video"
 msgstr "Ottieni il video H.264"
 
+msgid ""
+"{name} ended the session because it could not send its picture as H.264 "
+"video. Installing what it is missing fixes that."
+msgstr ""
+"{name} ha terminato la sessione perché non poteva inviare l’immagine come "
+"video H.264. Installare ciò che manca risolve il problema."
+
+#, fuzzy
+msgid ""
+"{name} is not sending its picture as H.264 video, which is smoother and uses "
+"less of the network. Changing two of its settings fixes that."
+msgstr ""
+"{name} non sta inviando l’immagine come video H.264, che è più fluido e usa "
+"meno rete. Installare ciò che manca risolve il problema."
+
+msgid ""
+"{name} is not sending its picture as H.264 video, which is smoother and uses "
+"less of the network. Installing what it is missing fixes that."
+msgstr ""
+"{name} non sta inviando l’immagine come video H.264, che è più fluido e usa "
+"meno rete. Installare ciò che manca risolve il problema."
+
 msgid "Choose…"
 msgstr "Scegli…"
 
@@ -912,6 +940,10 @@ msgstr "Poi riavvia il server e connettiti di nuovo:"
 
 msgid "Then restart the computer, and connect again."
 msgstr "Poi riavvia il computer e connettiti di nuovo."
+
+#, fuzzy
+msgid "Then connect again."
+msgstr "Richiesto alla connessione"
 
 msgid "Copy"
 msgstr "Copia"

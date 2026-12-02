@@ -562,6 +562,7 @@ pub(crate) fn server_name(server: Server) -> String {
         Server::GnomeDesktop | Server::GnomeLogin => i18n("GNOME Remote Desktop"),
         Server::Krdp => "KRdp".to_owned(),
         Server::Xrdp => "xrdp".to_owned(),
+        Server::Windows => "Windows".to_owned(),
     }
 }
 

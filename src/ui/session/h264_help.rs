@@ -81,17 +81,6 @@ pub(super) fn present(
     let page = adw::PreferencesPage::new();
 
     let intro = adw::PreferencesGroup::new();
-    intro.set_description(Some(&if ended {
-        i18n_f(
-            "{name} ended the session because it could not send its picture as H.264 video. Installing what it is missing fixes that.",
-            &[("name", &name)],
-        )
-    } else {
-        i18n_f(
-            "{name} is not sending its picture as H.264 video, which is smoother and uses less of the network. Installing what it is missing fixes that.",
-            &[("name", &name)],
-        )
-    }));
     page.add(&intro);
 
     let computer = adw::PreferencesGroup::new();
@@ -134,6 +123,7 @@ pub(super) fn present(
     let refresh = {
         let chosen = chosen.clone();
         let (server, distro, graphics) = (server.clone(), distro.clone(), graphics.clone());
+        let name = name.to_owned();
         move || {
             let choice = Choice {
                 server: picked(&server, &Server::ALL),
@@ -145,7 +135,10 @@ pub(super) fn present(
                 choice.server,
                 Some(Server::GnomeDesktop | Server::GnomeLogin)
             );
+            let windows = choice.server == Some(Server::Windows);
+            intro.set_description(Some(&intro_text(&name, ended, windows)));
             graphics.set_visible(gnome);
+            distro.set_visible(!windows);
             show_steps(&body, choice, gnome);
         }
     };
@@ -167,6 +160,27 @@ pub(super) fn present(
         .build();
     dialog.connect_closed(move |_| done(chosen.get()));
     dialog.present(Some(parent));
+}
+
+/// What the dialog opens with: Windows needs settings changed where a
+/// Linux server needs something installed.
+fn intro_text(name: &str, ended: bool, windows: bool) -> String {
+    if ended {
+        i18n_f(
+            "{name} ended the session because it could not send its picture as H.264 video. Installing what it is missing fixes that.",
+            &[("name", &name)],
+        )
+    } else if windows {
+        i18n_f(
+            "{name} is not sending its picture as H.264 video, which is smoother and uses less of the network. Changing two of its settings fixes that.",
+            &[("name", &name)],
+        )
+    } else {
+        i18n_f(
+            "{name} is not sending its picture as H.264 video, which is smoother and uses less of the network. Installing what it is missing fixes that.",
+            &[("name", &name)],
+        )
+    }
 }
 
 /// A row choosing one of `names`, or none until it is known: a combo row
@@ -198,7 +212,10 @@ fn show_steps(body: &gtk::Box, choice: Choice, gnome: bool) {
     while let Some(child) = body.first_child() {
         body.remove(&child);
     }
-    let (Some(server), Some(distro)) = (choice.server, choice.distro) else {
+    // Windows has no distribution; the advice for it ignores the one given.
+    let windows = choice.server == Some(Server::Windows);
+    let distro = choice.distro.or(windows.then_some(Distro::Fedora));
+    let (Some(server), Some(distro)) = (choice.server, distro) else {
         body.append(&paragraph(&i18n(
             "Choose the server and its distribution to see what to install.",
         )));
@@ -227,6 +244,7 @@ fn show_steps(body: &gtk::Box, choice: Choice, gnome: bool) {
         Restart::Computer => body.append(&paragraph(&i18n(
             "Then restart the computer, and connect again.",
         ))),
+        Restart::Reconnect => body.append(&paragraph(&i18n("Then connect again."))),
         Restart::Nothing => {}
     }
 }

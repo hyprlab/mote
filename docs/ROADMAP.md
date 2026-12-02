@@ -305,14 +305,21 @@ Xfce install comes with the stand-in `noopenh264`, and then xrdp sends
 lossless Planar for still pictures and RemoteFX for motion). GNOME Remote
 Desktop sends AVC444 or AVC420 only where it can encode on the GPU; Carbon
 and the headless test server can't, and get progressive RemoteFX whatever
-the client offers.
+the client offers. Windows 11 draws a still desktop with ClearCodec and
+uncompressed tiles and keeps H.264 for what it takes to be video, until the
+policy "Prioritize H.264/AVC 444 graphics mode" is on; then it sends AVC444
+over the whole screen from the next connection, but never AVC420, so a
+connection set to H.264 (AVC420) gets no H.264 from it (measured on
+thinkpad-win, December 2026).
 
 When a server offered H.264 sends none within its first 3 seconds of
 picture, or ends the session for want of an encoder, a toast or the ended
 page offers How to Fix: what to install on the server, by server,
-distribution and, for GNOME Remote Desktop, graphics card. The server is
-guessed from its certificate (GNOME's settings name it GNOME, Fedora's xrdp
-XRDP, KRdp keeps OpenSSL's defaults) and from Remote Login's redirection;
+distribution and, for GNOME Remote Desktop, graphics card, or for Windows
+the two Group Policy settings it needs. The server is guessed from its
+certificate (GNOME's settings name it GNOME, Fedora's xrdp XRDP, KRdp keeps
+OpenSSL's defaults, Windows signs its own for its computer name with only
+the key usage extensions) and from Remote Login's redirection;
 an SSH tunnel that ends on the computer reads its `/etc/os-release` and
 graphics vendor. What is not found is chosen in the dialog, and kept with
 the connection. Missing H.264 Warning in Settings turns the toast off. The advice was checked against each distribution's packages

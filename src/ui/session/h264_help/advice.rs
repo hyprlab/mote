@@ -38,6 +38,7 @@ pub(super) fn server_name(server: Server) -> String {
         Server::GnomeLogin => i18n("GNOME Remote Login"),
         Server::Krdp => "KRdp".to_owned(),
         Server::Xrdp => "xrdp".to_owned(),
+        Server::Windows => "Windows".to_owned(),
     }
 }
 
@@ -55,14 +56,17 @@ pub(super) enum Restart {
     Command(&'static str),
     /// A new graphics driver takes a restart of the computer.
     Computer,
+    /// A changed setting counts from the next connection.
+    Reconnect,
     /// Nothing was installed.
     Nothing,
 }
 
 /// The steps for a server on a distribution; `graphics` counts only for
-/// GNOME Remote Desktop.
+/// GNOME Remote Desktop, and neither counts for Windows.
 pub(super) fn advice(server: Server, distro: Distro, graphics: Graphics) -> (Vec<Step>, Restart) {
     match server {
+        Server::Windows => (windows(), Restart::Reconnect),
         Server::Xrdp => (xrdp(distro), xrdp_restart(distro)),
         Server::Krdp => (
             krdp(distro),
@@ -87,6 +91,33 @@ pub(super) fn advice(server: Server, distro: Distro, graphics: Graphics) -> (Vec
             (steps, restart)
         }
     }
+}
+
+/// Windows draws text with other codecs and H.264 only where it sees
+/// video, until a policy asks for AVC444 over the whole screen; it never
+/// does the same in AVC420. Checked on Windows 11 in December 2026.
+fn windows() -> Vec<Step> {
+    vec![
+        step(
+            i18n(
+                "Windows sends H.264 for the whole screen only when a policy asks for it. In the Local Group Policy Editor (gpedit.msc), under Computer Configuration › Administrative Templates › Windows Components › Remote Desktop Services › Remote Desktop Session Host › Remote Session Environment, turn on “Prioritize H.264/AVC 444 graphics mode for Remote Desktop Connections” and “Configure H.264/AVC hardware encoding for Remote Desktop Connections”.",
+            ),
+            &[],
+        ),
+        step(
+            i18n("Or set both in a terminal run as administrator:"),
+            &[
+                r#"reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows NT\Terminal Services" /v AVC444ModePreferred /t REG_DWORD /d 1 /f"#,
+                r#"reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows NT\Terminal Services" /v AVCHardwareEncodePreferred /t REG_DWORD /d 1 /f"#,
+            ],
+        ),
+        step(
+            i18n(
+                "It sends the whole screen only as AVC444, so the connection’s codec has to be Best Available.",
+            ),
+            &[],
+        ),
+    ]
 }
 
 fn xrdp(distro: Distro) -> Vec<Step> {

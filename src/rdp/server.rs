@@ -19,19 +19,40 @@ pub(crate) enum Server {
     Krdp,
     #[serde(rename = "xrdp")]
     Xrdp,
+    #[serde(rename = "windows")]
+    Windows,
 }
 
-impl Server {
-    pub(crate) const ALL: [Self; 4] =
-        [Self::GnomeDesktop, Self::GnomeLogin, Self::Krdp, Self::Xrdp];
+/// Key Usage and Extended Key Usage, the only extensions in the
+/// certificate Windows makes for Remote Desktop.
+const WINDOWS_EXTENSIONS: [&str; 2] = ["2.5.29.15", "2.5.29.37"];
 
-    /// A guess from the certificate's subject, which each server makes the
-    /// same way when it makes its own: GNOME's settings name it "GNOME",
-    /// Fedora's xrdp "XRDP", and KRdp leaves OpenSSL's defaults. A
+impl Server {
+    pub(crate) const ALL: [Self; 5] = [
+        Self::GnomeDesktop,
+        Self::GnomeLogin,
+        Self::Krdp,
+        Self::Xrdp,
+        Self::Windows,
+    ];
+
+    /// A guess from the certificate, which each server makes the same way
+    /// when it makes its own: GNOME's settings name it "GNOME", Fedora's
+    /// xrdp "XRDP", KRdp leaves OpenSSL's defaults, and Windows signs one
+    /// for its computer name with nothing beside the key's uses. A
     /// certificate set up by hand says nothing.
     pub(crate) fn from_certificate(der: &[u8]) -> Option<Self> {
         let certificate = x509_cert::Certificate::from_der(der).ok()?;
-        Self::from_subject(&certificate.tbs_certificate().subject().to_string())
+        let tbs = certificate.tbs_certificate();
+        let subject = tbs.subject().to_string();
+        let extensions: Vec<String> = tbs
+            .extensions()
+            .into_iter()
+            .flatten()
+            .map(|e| e.extn_id.to_string())
+            .collect();
+        Self::from_subject(&subject)
+            .or_else(|| windows_made(&subject, &tbs.issuer().to_string(), &extensions))
     }
 
     fn from_subject(subject: &str) -> Option<Self> {
@@ -48,6 +69,19 @@ impl Server {
             None
         }
     }
+}
+
+/// Windows, when the certificate is signed by the computer it names and
+/// carries only the extensions Windows gives its own. OpenSSL adds key
+/// identifiers to those it signs, such as Debian's snakeoil one for xrdp.
+fn windows_made(subject: &str, issuer: &str, extensions: &[String]) -> Option<Server> {
+    let mut extensions: Vec<&str> = extensions.iter().map(String::as_str).collect();
+    extensions.sort_unstable();
+    (subject == issuer
+        && subject.starts_with("CN=")
+        && !subject.contains(',')
+        && extensions == WINDOWS_EXTENSIONS)
+        .then_some(Server::Windows)
 }
 
 /// The name in a certificate that names its computer, as those made by
@@ -190,6 +224,27 @@ mod tests {
         assert_eq!(Server::from_subject("CN=build01.lab"), None);
         assert_eq!(
             Server::from_subject("CN=host,O=Default Company Ltd"),
+            None,
+            "a name set by hand"
+        );
+    }
+
+    #[test]
+    fn windows_is_known_by_the_certificate_it_makes() {
+        let own = ["2.5.29.37".to_owned(), "2.5.29.15".to_owned()];
+        assert_eq!(
+            windows_made("CN=thinkpad-win", "CN=thinkpad-win", &own),
+            Some(Server::Windows)
+        );
+        assert_eq!(
+            windows_made("CN=thinkpad-win", "CN=Lab CA", &own),
+            None,
+            "signed by a certificate authority"
+        );
+        let snakeoil = ["2.5.29.14".to_owned(), "2.5.29.35".to_owned(), "2.5.29.19".to_owned()];
+        assert_eq!(windows_made("CN=vm", "CN=vm", &snakeoil), None);
+        assert_eq!(
+            windows_made("CN=vm,O=Lab", "CN=vm,O=Lab", &own),
             None,
             "a name set by hand"
         );
