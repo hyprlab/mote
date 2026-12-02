@@ -97,7 +97,8 @@ impl Robot {
                 dim.add_rounded_rect(&cell((col, row)));
             }
         }
-        snapshot.append_fill(&dim.to_path(), gsk::FillRule::Winding, &color(0, 0.4));
+        // Light enough to leave the background its color.
+        snapshot.append_fill(&dim.to_path(), gsk::FillRule::Winding, &color(0, 0.2));
         let lit = gsk::PathBuilder::new();
         let eyes = pixelbot::EYES[usize::from(self.eyes)];
         let mouth = pixelbot::MOUTHS[usize::from(self.mouth)];

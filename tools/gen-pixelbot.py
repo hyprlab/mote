@@ -12,8 +12,9 @@ and mouth lights is kept. Its animations are left out: the eyes are drawn
 open and the mouth at rest.
 
 The colors are Mote's own, brighter than Pixelbot's near-black backgrounds:
-Tailwind's 700 shades behind its 300 shades. Each list keeps Pixelbot's
-length, so a seed keeps its face and gets the color in the same place.
+fully saturated backgrounds behind Tailwind's 200 shades, every face at
+least 3:1 against the cells around it. Each list keeps Pixelbot's length,
+so a seed keeps its face and gets the color in the same place.
 """
 import json
 import re
@@ -24,12 +25,12 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "src/ui/avatar/pixelbot.rs"
 
 BACKGROUNDS = [
-    "#b91c1c", "#c2410c", "#1d4ed8", "#4338ca", "#6d28d9",
-    "#a21caf", "#be185d", "#047857", "#0f766e", "#0e7490",
+    "#f0143c", "#ff6a00", "#1e6bff", "#5a3dff", "#9b30ff",
+    "#d914f0", "#ff1f8e", "#00a65a", "#00a693", "#00a3d9",
 ]
 GLOWS = [
-    "#67e8f9", "#5eead4", "#86efac", "#bef264", "#fde047",
-    "#fdba74", "#f9a8d4", "#c4b5fd", "#ffffff",
+    "#a5f3fc", "#99f6e4", "#bbf7d0", "#d9f99d", "#fef08a",
+    "#fed7aa", "#fbcfe8", "#ddd6fe", "#ffffff",
 ]
 
 # Each cell's path starts at its top edge, after the rounded corner: one

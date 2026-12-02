@@ -2,9 +2,9 @@
 //! each eye and mouth lights, as (column, row) on its 12 by 12 grid,
 //! and Mote's colors for it. Written by tools/gen-pixelbot.py; don't edit.
 
-pub(super) const BACKGROUNDS: &[u32] = &[0xb91c1c, 0xc2410c, 0x1d4ed8, 0x4338ca, 0x6d28d9, 0xa21caf, 0xbe185d, 0x047857, 0x0f766e, 0x0e7490];
+pub(super) const BACKGROUNDS: &[u32] = &[0xf0143c, 0xff6a00, 0x1e6bff, 0x5a3dff, 0x9b30ff, 0xd914f0, 0xff1f8e, 0x00a65a, 0x00a693, 0x00a3d9];
 
-pub(super) const GLOWS: &[u32] = &[0x67e8f9, 0x5eead4, 0x86efac, 0xbef264, 0xfde047, 0xfdba74, 0xf9a8d4, 0xc4b5fd, 0xffffff];
+pub(super) const GLOWS: &[u32] = &[0xa5f3fc, 0x99f6e4, 0xbbf7d0, 0xd9f99d, 0xfef08a, 0xfed7aa, 0xfbcfe8, 0xddd6fe, 0xffffff];
 
 pub(super) const EYES: &[&[(u8, u8)]] = &[
     // round
