@@ -107,10 +107,55 @@ impl Robot {
         snapshot.append_fill(
             &lit.to_path(),
             gsk::FillRule::Winding,
-            &color(pixelbot::GLOWS[usize::from(self.glow)], 1.0),
+            &color(self.glow_color(), 1.0),
         );
         snapshot.to_node()
     }
+
+    /// The glow, from those that stand out against the background: one
+    /// near its hue, a green face on green, would hardly show.
+    fn glow_color(self) -> u32 {
+        let background = pixelbot::BACKGROUNDS[usize::from(self.background)];
+        let apart: Vec<u32> = pixelbot::GLOWS
+            .iter()
+            .copied()
+            .filter(|&glow| !near_in_hue(background, glow))
+            .collect();
+        apart[usize::from(self.glow) % apart.len()]
+    }
+}
+
+/// The least angle between two hues for a glow to stand out.
+const HUES_APART: f32 = 60.0;
+
+/// Whether two colors are close in hue; white and grays have none.
+fn near_in_hue(a: u32, b: u32) -> bool {
+    match (hue(a), hue(b)) {
+        (Some(a), Some(b)) => {
+            let d = (a - b).abs() % 360.0;
+            d.min(360.0 - d) < HUES_APART
+        }
+        _ => false,
+    }
+}
+
+/// The color's hue in degrees, or `None` for one too pale to have one.
+fn hue(rgb: u32) -> Option<f32> {
+    let channel = |shift: u32| ((rgb >> shift) & 0xff) as f32 / 255.0;
+    let (r, g, b) = (channel(16), channel(8), channel(0));
+    let (max, min) = (r.max(g).max(b), r.min(g).min(b));
+    let chroma = max - min;
+    if chroma < 0.1 {
+        return None;
+    }
+    let sixth = if max == r {
+        ((g - b) / chroma).rem_euclid(6.0)
+    } else if max == g {
+        (b - r) / chroma + 2.0
+    } else {
+        (r - g) / chroma + 4.0
+    };
+    Some(sixth * 60.0)
 }
 
 fn color(rgb: u32, alpha: f32) -> gdk::RGBA {
@@ -414,5 +459,34 @@ mod tests {
         distinct(|r| r.glow, pixelbot::GLOWS.len());
         distinct(|r| r.eyes, pixelbot::EYES.len());
         distinct(|r| r.mouth, pixelbot::MOUTHS.len());
+    }
+
+    #[test]
+    fn every_background_has_glows_apart_from_it() {
+        for background in 0..pixelbot::BACKGROUNDS.len() {
+            let colors: std::collections::HashSet<u32> = (0..pixelbot::GLOWS.len())
+                .map(|glow| {
+                    Robot {
+                        background: background as u8,
+                        glow: glow as u8,
+                        ..Robot::default()
+                    }
+                    .glow_color()
+                })
+                .collect();
+            assert!(colors.len() >= 5, "background {background}: {colors:x?}");
+            let bg = pixelbot::BACKGROUNDS[background];
+            assert!(colors.iter().all(|&glow| !near_in_hue(bg, glow)));
+        }
+    }
+
+    #[test]
+    fn hues_are_read_in_degrees() {
+        assert_eq!(hue(0xff0000), Some(0.0));
+        assert_eq!(hue(0x00ff00), Some(120.0));
+        assert_eq!(hue(0x0000ff), Some(240.0));
+        assert_eq!(hue(0xffffff), None);
+        assert!(near_in_hue(0xff0000, 0xff3300));
+        assert!(!near_in_hue(0xff0000, 0x00ffff));
     }
 }

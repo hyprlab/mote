@@ -1,10 +1,10 @@
 //! DiceBear's Pixelbot (https://www.dicebear.com), CC0 1.0: the cells
 //! each eye and mouth lights, as (column, row) on its 12 by 12 grid,
-//! and its colors. Written by tools/gen-pixelbot.py; don't edit.
+//! and Mote's colors for it. Written by tools/gen-pixelbot.py; don't edit.
 
-pub(super) const BACKGROUNDS: &[u32] = &[0x0f172a, 0x111827, 0x172554, 0x1e1b4b, 0x2e1065, 0x3b0764, 0x500724, 0x022c22, 0x042f2e, 0x083344];
+pub(super) const BACKGROUNDS: &[u32] = &[0xb91c1c, 0xc2410c, 0x1d4ed8, 0x4338ca, 0x6d28d9, 0xa21caf, 0xbe185d, 0x047857, 0x0f766e, 0x0e7490];
 
-pub(super) const GLOWS: &[u32] = &[0x7dd3fc, 0x5eead4, 0x86efac, 0xbef264, 0xfde68a, 0xfdba74, 0xf9a8d4, 0xc4b5fd, 0xffffff];
+pub(super) const GLOWS: &[u32] = &[0x67e8f9, 0x5eead4, 0x86efac, 0xbef264, 0xfde047, 0xfdba74, 0xf9a8d4, 0xc4b5fd, 0xffffff];
 
 pub(super) const EYES: &[&[(u8, u8)]] = &[
     // round

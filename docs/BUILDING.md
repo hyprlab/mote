@@ -282,6 +282,12 @@ crate and the `@dicebear/pixelbot` npm package carry:
 tools/gen-pixelbot.py ~/.cargo/registry/src/*/dicebear-styles-*/src/pixelbot.json
 ```
 
+The colors are Mote's own, kept in the script: Tailwind's 700 shades for
+the background and its 300 shades for the eyes and mouth, as many of each
+as Pixelbot has, so a connection keeps its face when they change. A glow
+within 60 degrees of the background's hue is passed over for the next one
+that stands out against it (`src/ui/avatar.rs`).
+
 ## Tests
 
 ```sh

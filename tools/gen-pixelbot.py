@@ -8,8 +8,12 @@ the @dicebear/pixelbot npm package). Pixelbot is DiceBear's own style,
 licensed CC0 1.0. It draws a 12 by 12 grid of rounded squares on a dark
 background, a few of them lit in a glow color as eyes and a mouth. Mote
 draws that grid itself (src/ui/avatar.rs), so only which cells each eye
-and mouth lights, and the colors, are kept. Its animations are left out:
-the eyes are drawn open and the mouth at rest.
+and mouth lights is kept. Its animations are left out: the eyes are drawn
+open and the mouth at rest.
+
+The colors are Mote's own, brighter than Pixelbot's near-black backgrounds:
+Tailwind's 700 shades behind its 300 shades. Each list keeps Pixelbot's
+length, so a seed keeps its face and gets the color in the same place.
 """
 import json
 import re
@@ -18,6 +22,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "src/ui/avatar/pixelbot.rs"
+
+BACKGROUNDS = [
+    "#b91c1c", "#c2410c", "#1d4ed8", "#4338ca", "#6d28d9",
+    "#a21caf", "#be185d", "#047857", "#0f766e", "#0e7490",
+]
+GLOWS = [
+    "#67e8f9", "#5eead4", "#86efac", "#bef264", "#fde047",
+    "#fdba74", "#f9a8d4", "#c4b5fd", "#ffffff",
+]
 
 # Each cell's path starts at its top edge, after the rounded corner: one
 # corner radius right of the square's left side.
@@ -71,6 +84,9 @@ def main():
     definition = json.loads(Path(sys.argv[1]).read_text())
     license_name = definition["meta"]["license"]["name"]
     assert license_name == "CC0 1.0", license_name
+    for name, ours in (("background", BACKGROUNDS), ("glow", GLOWS)):
+        theirs = definition["colors"][name]["values"]
+        assert len(ours) == len(theirs), f"Pixelbot now has {len(theirs)} {name} colors"
     grid = starts(definition["canvas"]["elements"][0]["children"][0]["attributes"]["d"])
     assert len({cell(p) for p in grid}) == 144, "the grid is no longer 12 by 12"
 
@@ -84,9 +100,9 @@ def main():
     text = (
         "//! DiceBear's Pixelbot (https://www.dicebear.com), CC0 1.0: the cells\n"
         "//! each eye and mouth lights, as (column, row) on its 12 by 12 grid,\n"
-        "//! and its colors. Written by tools/gen-pixelbot.py; don't edit.\n\n"
-        f"pub(super) const BACKGROUNDS: &[u32] = &[{colors(definition['colors']['background']['values'])}];\n\n"
-        f"pub(super) const GLOWS: &[u32] = &[{colors(definition['colors']['glow']['values'])}];\n\n"
+        "//! and Mote's colors for it. Written by tools/gen-pixelbot.py; don't edit.\n\n"
+        f"pub(super) const BACKGROUNDS: &[u32] = &[{colors(BACKGROUNDS)}];\n\n"
+        f"pub(super) const GLOWS: &[u32] = &[{colors(GLOWS)}];\n\n"
         + table("eyes", "EYES")
         + "\n"
         + table("mouth", "MOUTHS")
