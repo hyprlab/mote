@@ -2,9 +2,20 @@
   <img src="data/repo/logo.png" width="120" alt="Mote logo">
 </p>
 
-# Mote
+<h1 align="center">Mote</h1>
 
-A GNOME-native RDP and VNC client specifically designed for connecting to Linux desktops. Full support for GNOME Remote Desktop, xrdp, KRdp, TigerVNC and wayvnc, and for Macs through macOS Screen Sharing. Available for Linux and macOS
+<p align="center">
+  A GNOME-native RDP and VNC client for connecting to Linux desktops.
+</p>
+
+<p align="center">
+  <a href="https://mote.hyprlab.co">Website</a> ·
+  <a href="docs/FEATURES.md">Features</a> ·
+  <a href="docs/README.md">Documentation</a> ·
+  <a href="https://github.com/hyprlab/mote/releases">Releases</a>
+  <br>
+  <img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-blue">
+</p>
 
 <p align="center">
   <picture>
@@ -13,49 +24,77 @@ A GNOME-native RDP and VNC client specifically designed for connecting to Linux 
   </picture>
 </p>
 
-## Goals
+---
 
-- Linux machines first: Mote is built and tested against GNOME Remote Desktop (Desktop Sharing and Remote
+Mote is a remote desktop client for GNOME, designed to connect to Linux
+desktops over RDP and VNC. It also connects to Macs through macOS Screen
+Sharing, and is available for Linux and macOS. It aims to match Remmina's RDP
+and VNC plugins in a GNOME-native interface.
+
+## Features
+
+- Built and tested against GNOME Remote Desktop (Desktop Sharing and Remote
   Login), xrdp and KRdp over RDP, and GNOME Remote Desktop, TigerVNC and
-  wayvnc over VNC. 
-- Mac compatibility: Tested against macOS Screen Sharing over VNC signed in and encrypted.
-  Will automatically choose the correct, most compatible settings based on the macOS version.
-- Match Remmina's RDP and VNC plugins in a GNOME-native interface.
-- Sharp on HiDPI displays: the remote desktop follows the local scale factor including fractional scaling. 
-  Automatic resizing of the remote resolution with a compatible session.
+  wayvnc over VNC.
+- Macs connect through macOS Screen Sharing, signed in and encrypted, with
+  the most compatible settings chosen for the macOS version.
+- The remote desktop follows the local scale factor, fractional scaling
+  included, and its resolution follows the window with a compatible session.
 - Clipboard sharing in both directions: text, rich text, images and files
   over RDP, and text over VNC.
 - Encrypted by default: a VNC server that offers no encryption stops the
-  connection before the password goes out. This can be overridden on a per-connection basis.
-- Fast: RDP H.264 decoding through FFmpeg or OpenH264.
-  VNC encoding through wayvnc's Open H.264. No work is performed on the main thread that the
-  display does not need.
-- A small memory footprint targeted below 500MB. Expect memory footprints around 350MB on the RPM/DEB package.
-- Settings per connection with defaults that suit a Linux RDP/VNC server.
+  connection before the password goes out, unless the connection allows it.
+- RDP H.264 decoding through FFmpeg or OpenH264, with RemoteFX as the
+  fallback, and wayvnc's Open H.264 over VNC.
+- Multiple monitors, sound, the microphone and a shared folder, with remote
+  sessions that support them.
+- SSH tunnels, RD Gateway, Wake-on-LAN and automatic reconnection.
+- Import `.rdp` and `.vnc` files or Remmina profiles, or find servers on the
+  local network with Scan Network.
+- Settings per connection, with defaults that suit a Linux RDP or VNC server.
+
+**[All features →](docs/FEATURES.md)**
 
 ## Installing
+
+The Flatpak is the recommended way to install Mote. It works on any
+distribution, on x86_64 and aarch64, and updates come from a signed repository:
 
 ```sh
 flatpak install --user --from https://mote.hyprlab.co/flatpak/co.hyprlab.Mote.flatpakref
 ```
 
-Fedora and Debian packages, AppImages, the macOS app and the beta channel are
-in [docs/INSTALLING.md](docs/INSTALLING.md).
-
-## Building
-
-See [docs/BUILDING.md](docs/BUILDING.md). In short, with GTK 4 and
-libadwaita development files installed:
+On Fedora you can install the RPM from its signed dnf repository instead, and
+it updates with the rest of the system:
 
 ```sh
-cargo build
-./target/debug/mote
+sudo curl -fsSLo /etc/yum.repos.d/mote.repo https://mote.hyprlab.co/rpm/mote.repo
+sudo dnf install mote
 ```
+
+The Debian and Ubuntu package, AppImages, the macOS app, direct `.flatpak`
+downloads and the beta channel are covered in
+[docs/INSTALLING.md](docs/INSTALLING.md). To build Mote yourself, see
+[docs/BUILDING.md](docs/BUILDING.md).
 
 ## Documentation
 
-Everything else is in [docs/](docs/README.md). To help, see
-[docs/CONTRIBUTING.md](docs/CONTRIBUTING.md).
+| | |
+| --- | --- |
+| [Features](docs/FEATURES.md) | The full feature list |
+| [Keyboard shortcuts](docs/KEYBOARD_SHORTCUTS.md) | Every shortcut, and how the keyboard goes to a session and comes back |
+| [Installing](docs/INSTALLING.md) · [Building](docs/BUILDING.md) | Packages, the macOS app, the beta channel and building from source |
+| [Roadmap](docs/ROADMAP.md) | The servers Mote is tested against, the sections it is built in, and Remmina parity |
+| [Contributing](docs/CONTRIBUTING.md) · [Credits](docs/CREDITS.md) | How to contribute, and the people who have |
+| [Release notes](docs/RELEASE_NOTES.md) · [Releasing](docs/RELEASING.md) | What changed in each release, and what a release page says |
+
+## Privacy
+
+Mote sends no telemetry or analytics. Passwords are kept in the desktop's
+Secret Service (GNOME Keyring or KWallet), or the Keychain on macOS, never in
+the connection files. Scan Network contacts the local network only when you
+ask, Cisco's OpenH264 is downloaded only from Settings, and the macOS app asks
+before it checks for updates on its own.
 
 ## AI notice
 
@@ -69,7 +108,28 @@ The app icon was made by Jason M (hyprlab) in Blender.
 Bug reports and pull requests are welcome whether or not AI tools were
 involved, and everything merged is reviewed by a person.
 
+## Contributing
+
+Mote is maintained by Hyprlab with the help of the open source community. Bug
+reports, feature requests, design feedback, translations and code are all
+welcome. Everyone who has translated it is named in the About window and in
+[CREDITS.md](docs/CREDITS.md).
+
+Translating needs no Rust knowledge ([po/README.md](po/README.md)), and a
+report that something is wrong, awkward or missing is worth as much as a
+patch. **[How to contribute →](docs/CONTRIBUTING.md)**
+
+## Contact & support
+
+- Website: [mote.hyprlab.co](https://mote.hyprlab.co)
+- Issues: [github.com/hyprlab/mote/issues](https://github.com/hyprlab/mote/issues)
+- Email: [hyprlab@proton.me](mailto:hyprlab@proton.me)
+- Security issues: see [SECURITY.md](docs/SECURITY.md)
+- [Buy me a coffee](https://buymeacoffee.com/hyprlab)
+
 ## License
 
-Mote is free software under the
-[GNU Affero General Public License v3.0 or later](LICENSE).
+Mote is free software, licensed under the **GNU Affero General Public License
+v3.0 or later** ([AGPL-3.0-or-later](LICENSE)).
+
+© 2026 Hyprlab

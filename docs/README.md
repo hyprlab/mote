@@ -1,5 +1,6 @@
 # Mote documentation
 
+- **[FEATURES.md](FEATURES.md):** everything the app does.
 - **[INSTALLING.md](INSTALLING.md):** every package format, and the beta
   channel.
 - **[ROADMAP.md](ROADMAP.md):** the sections Mote is built in, and how far
