@@ -8,6 +8,8 @@ wrong, awkward or missing is worth as much as a patch.
 - **Report a bug:** [open an issue](https://github.com/hyprlab/mote/issues).
   Say which version of Mote, which distribution, and which RDP server the
   remote machine runs (GNOME Remote Desktop, xrdp, KRdp, and its version).
+- **Report a security problem:** privately, as [SECURITY.md](SECURITY.md)
+  explains, not in a public issue.
 - **Suggest a feature:** an issue describing what you are trying to do, rather
   than the control you imagine, gets the best result.
 - **Translate:** no Rust needed, and everything a translator wants is in

@@ -11,6 +11,8 @@
   the About window and the GitHub release show it.
 - **[RELEASING.md](RELEASING.md):** what a release page says, and which tags
   stay.
+- **[SECURITY.md](SECURITY.md):** how to report a security problem
+  privately.
 - **[CONTRIBUTING.md](CONTRIBUTING.md):** how to help.
 - **[CREDITS.md](CREDITS.md):** who has.
 
