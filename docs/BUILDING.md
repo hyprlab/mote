@@ -27,7 +27,7 @@ in, so that the patent licenses stay with whoever provides the library.
 Settings, under Video, chooses one; otherwise, or when the chosen one is
 missing, it takes the first it finds:
 
-1. FFmpeg's libavcodec, version 5 to 8. The Flatpak's GNOME runtime has it
+1. FFmpeg's libavcodec, version 5 to 9. The Flatpak's GNOME runtime has it
    in its codecs-extra extension.
 2. Cisco's OpenH264 2.6 from the system (`libopenh264.so.8`).
 3. Cisco's OpenH264 downloaded from Cisco, from Settings, under Video. The

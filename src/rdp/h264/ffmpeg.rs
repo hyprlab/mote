@@ -2,7 +2,7 @@
 //! GNOME runtime carries it in its codecs-extra extension, and so do most
 //! distributions. Only FFmpeg's stable functions are called; the one
 //! structure read directly, the decoded frame, keeps the fields read here
-//! at the same places in FFmpeg 5 to 8.
+//! at the same places in FFmpeg 5 to 9.
 
 use std::ffi::{CStr, CString, c_char, c_int, c_void};
 use std::path::Path;
@@ -12,6 +12,7 @@ use libloading::Library;
 
 /// libavcodec and the libavutil that goes with it, newest first.
 const VERSIONS: &[(&str, &str)] = &[
+    ("libavcodec.so.63", "libavutil.so.61"),
     ("libavcodec.so.62", "libavutil.so.60"),
     ("libavcodec.so.61", "libavutil.so.59"),
     ("libavcodec.so.60", "libavutil.so.58"),
@@ -25,7 +26,7 @@ const AV_INPUT_BUFFER_PADDING_SIZE: usize = 64;
 const AV_LOG_QUIET: c_int = -8;
 const AVERROR_EAGAIN: c_int = -11;
 
-/// The start of `AVFrame`, unchanged since FFmpeg 5.
+/// The start of `AVFrame`, unchanged from FFmpeg 5 to 9.
 #[repr(C)]
 struct AvFrameHead {
     data: [*mut u8; 8],
