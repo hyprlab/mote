@@ -4,6 +4,13 @@ A remote desktop client for GNOME, for Linux machines that run GNOME Remote
 Desktop, xrdp, KRdp or a VNC server, and for Macs. Each section below is
 what a release brought; the detail is in the commit history.
 
+## What's new in 1.7.1-beta.1
+
+### Fixes:
+
+- wrong colors from Windows hosts that encode H.264 in hardware, with OpenH264 - (#6)
+- FFmpeg 9 went unused for H.264
+
 ## What's new in 1.7.0
 
 ### New features:

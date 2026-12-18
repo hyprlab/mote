@@ -64,6 +64,11 @@
   </supports>
 
   <releases>
+    <release version="1.7.1-beta.1" date="2026-12-18" type="development">
+      <description>
+        <p>A Windows host that encodes H.264 in hardware shows the right colors when OpenH264 decodes the session. H.264 decodes through FFmpeg 9.</p>
+      </description>
+    </release>
     <release version="1.7.0" date="2026-12-02" type="stable">
       <description>
         <p>A Windows host that sends no H.264 gets the two settings that make it. The connection robots are brighter.</p>
