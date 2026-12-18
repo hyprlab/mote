@@ -14,6 +14,8 @@ use std::sync::Mutex;
 
 use ironrdp_egfx::decode::{DecodedFrame, DecoderResult, H264Decoder, Yuv420Frame};
 
+use super::server::Server;
+
 /// Where H.264 comes from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub(crate) enum Source {
@@ -44,6 +46,17 @@ impl Source {
             #[cfg(target_os = "macos")]
             Self::VideoToolbox => "videotoolbox",
         }
+    }
+
+    /// Whether this source decodes the AVC444 that `server` sends. Windows'
+    /// hardware encoder keeps every picture as a long-term reference and
+    /// points each auxiliary view at the last one by a reference list
+    /// modification; OpenH264 2.6 decodes those views from the main view's
+    /// picture instead, without an error, and the colors come out wrong.
+    /// FFmpeg decodes them right. Checked on Windows 11 in December 2026.
+    pub(crate) fn decodes_avc444_from(self, server: Option<Server>) -> bool {
+        let openh264 = matches!(self, Self::SystemOpenH264 | Self::CiscoOpenH264);
+        !(openh264 && server == Some(Server::Windows))
     }
 
     fn load(self) -> Option<Box<dyn H264Decoder>> {
@@ -151,5 +164,19 @@ impl H264Decoder for Decoder {
 
     fn reset(&mut self) {
         self.inner.reset();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn openh264_takes_no_avc444_from_windows() {
+        assert!(!Source::SystemOpenH264.decodes_avc444_from(Some(Server::Windows)));
+        assert!(!Source::CiscoOpenH264.decodes_avc444_from(Some(Server::Windows)));
+        assert!(Source::SystemOpenH264.decodes_avc444_from(Some(Server::GnomeDesktop)));
+        assert!(Source::SystemOpenH264.decodes_avc444_from(None));
+        assert!(Source::Ffmpeg.decodes_avc444_from(Some(Server::Windows)));
     }
 }

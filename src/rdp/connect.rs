@@ -174,8 +174,10 @@ async fn attempt(
     let (stream, client_addr) = crate::remote::route::open(target, events, patience).await?;
     let mut framed = TokioFramed::new(stream);
 
+    // Known from the certificate, before the graphics channel opens.
+    let server = std::sync::Arc::new(std::sync::OnceLock::new());
     let mut connector = ClientConnector::new(config(target, audio), client_addr)
-        .with_static_channel(channels(target.quality, audio, events));
+        .with_static_channel(channels(target.quality, &server, audio, events));
     if let Some(channel) = clipboard.channel() {
         connector = connector.with_static_channel(channel);
     }
@@ -239,9 +241,10 @@ async fn attempt(
     if !vouched {
         asked = ask_trust(target, redirect.is_some(), &der, events).await?;
     }
-    if let Some(server) = super::server::Server::from_certificate(&der) {
-        tracing::debug!("by its certificate, the server is {server:?}");
-        let _ = events.send(Event::Server(server)).await;
+    if let Some(found) = super::server::Server::from_certificate(&der) {
+        tracing::debug!("by its certificate, the server is {found:?}");
+        let _ = server.set(found);
+        let _ = events.send(Event::Server(found)).await;
     }
     let fail = |failure: Failure| match failure {
         Failure::Refused | Failure::Untrusted => Attempt::Failed(failure),
@@ -384,6 +387,7 @@ const NO_H264_AFTER: std::time::Duration = std::time::Duration::from_secs(3);
 /// a resize.
 fn channels(
     quality: Quality,
+    server: &std::sync::Arc<std::sync::OnceLock<super::server::Server>>,
     audio: &super::audio::Audio,
     events: &mpsc::Sender<Event>,
 ) -> ironrdp_dvc::DrdynvcClient {
@@ -446,12 +450,21 @@ fn channels(
         }
     }
     let events = events.clone();
+    let server = server.clone();
     let mut channels = ironrdp_dvc::DrdynvcClient::new()
         .with_dynamic_channel_factory(ironrdp_egfx::CHANNEL_NAME, move || {
+            // A decoder that would get AVC444 wrong isn't offered it; a
+            // server that then sends no H.264 needs no advice to turn it on.
+            let mut withheld = false;
             let h264 = match quality {
                 Quality::RemoteFx => None,
-                _ => super::h264::decoder().map(|(_, d)| {
-                    let avc444 = quality == Quality::Best;
+                _ => super::h264::decoder().map(|(source, d)| {
+                    let decodes = source.decodes_avc444_from(server.get().copied());
+                    withheld = quality == Quality::Best && !decodes;
+                    if withheld {
+                        tracing::info!("no AVC444 offered: {source:?} decodes this server's wrong");
+                    }
+                    let avc444 = quality == Quality::Best && decodes;
                     Box::new(super::h264::Decoder::new(d, avc444)) as Box<_>
                 }),
             };
@@ -462,7 +475,7 @@ fn channels(
                 codec: None,
                 events: events.clone(),
                 told: None,
-                watch: h264.is_some().then(|| (None, events.clone())),
+                watch: (h264.is_some() && !withheld).then(|| (None, events.clone())),
             };
             ironrdp_egfx::client::GraphicsPipelineClient::new(Box::new(pictures), h264)
         })
