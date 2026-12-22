@@ -48,6 +48,16 @@ pub(super) fn channel(folder: &Path, computer: &str) -> Rdpdr {
         .with_drives(Some(vec![(FOLDER_ID, drive_name(folder))]))
 }
 
+/// The device channel with no device in it. Windows sends no sound to a
+/// client without this channel, on either sound channel, so FreeRDP always
+/// opens it when there is sound, and so does Mote.
+pub(super) fn empty(computer: &str) -> Rdpdr {
+    Rdpdr::new(
+        Box::new(ironrdp_rdpdr::NoopRdpdrBackend),
+        computer.to_owned(),
+    )
+}
+
 /// The name the server shows the folder by: its own name.
 fn drive_name(folder: &Path) -> String {
     folder
