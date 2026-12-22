@@ -4,7 +4,7 @@
 %global debug_package %{nil}
 
 Name:           mote
-Version:        1.7.1
+Version:        1.7.2
 Release:        1%{?dist}
 Summary:        Connect to Linux desktops over RDP and VNC
 License:        AGPL-3.0-or-later
@@ -73,6 +73,9 @@ done
 %{_datadir}/icons/hicolor/symbolic/apps/%{appid}-symbolic.svg
 
 %changelog
+* Tue Dec 22 2026 Hyprlab <hyprlab@proton.me> - 1.7.2-1
+- Sound from Windows hosts
+
 * Mon Dec 21 2026 Hyprlab <hyprlab@proton.me> - 1.7.1-1
 - Right colors from Windows hosts that encode H.264 in hardware, with OpenH264
 - H.264 through FFmpeg 9
