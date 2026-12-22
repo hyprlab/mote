@@ -29,7 +29,7 @@ wrong, awkward or missing is worth as much as a patch.
   user-facing strings go through `i18n()`.
 - There's no CLA. By opening a pull request you agree your contribution ships
   under the [AGPL-3.0-or-later](../LICENSE), and that it may be adapted before
-  it lands, with the change explained on the pull request.
+  it lands. A translation's pull request lists what was changed in it.
 
 ## Two platforms
 
@@ -85,8 +85,11 @@ not, and then the credit is lost in a way that can't be put right after a
 release without rewriting history.
 
 The contributor is also named in `data/CONTRIBUTORS` or `data/TRANSLATORS`,
-and what they did in [CREDITS.md](CREDITS.md). The pull request is closed with
-a comment saying what was taken, what was changed and what was left out.
+and what they did in [CREDITS.md](CREDITS.md). A person closes the pull
+request in their own words. An agent starts its comment with `*Bot reply:*` on
+its own line and a blank line, then writes `This PR has shipped in <version>`
+and nothing else; only on a translation does it say more: the release it is
+in, what was changed and which strings are still untranslated.
 
 ## Documentation
 
