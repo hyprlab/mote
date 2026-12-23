@@ -3,7 +3,7 @@
 //! has already dropped what wouldn't change anything.
 
 use ironrdp_input::{Database, MouseButton, MousePosition, Operation, Scancode, WheelRotations};
-use ironrdp_pdu::input::fast_path::FastPathInputEvent;
+use ironrdp_pdu::input::fast_path::{FastPathInputEvent, KeyboardFlags};
 
 use crate::remote::input::{Button, Input};
 
@@ -14,6 +14,16 @@ pub(super) fn events(database: &mut Database, input: Vec<Input>) -> Vec<FastPath
         let operation = match input {
             Input::Key { key, down } => {
                 let code = Scancode::from_u16(key.scancode);
+                if down && database.is_key_pressed(code) {
+                    // A held key's repeat is another press alone. The
+                    // database would let go of the key first, and a held
+                    // key would look tapped to a game or a button.
+                    let (extended, code) = code.as_u8();
+                    let mut flags = KeyboardFlags::empty();
+                    flags.set(KeyboardFlags::EXTENDED, extended);
+                    events.push(FastPathInputEvent::KeyboardEvent(flags, code));
+                    continue;
+                }
                 if down {
                     Operation::KeyPressed(code)
                 } else {
@@ -47,4 +57,38 @@ pub(super) fn events(database: &mut Database, input: Vec<Input>) -> Vec<FastPath
         events.extend(database.apply([operation]));
     }
     events
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::remote::input::Key;
+
+    #[test]
+    fn a_held_key_repeats_without_being_let_go_of() {
+        let mut database = Database::new();
+        let mut sent = |scancode, down| {
+            let key = Key {
+                scancode,
+                keysym: 0,
+            };
+            events(&mut database, vec![Input::Key { key, down }])
+        };
+        // Backspace, and Delete, an extended key.
+        for (scancode, flags, code) in [
+            (0x0E, KeyboardFlags::empty(), 0x0E),
+            (0xE053, KeyboardFlags::EXTENDED, 0x53),
+        ] {
+            let press = [FastPathInputEvent::KeyboardEvent(flags, code)];
+            assert_eq!(sent(scancode, true), press);
+            assert_eq!(sent(scancode, true), press);
+            assert_eq!(
+                sent(scancode, false),
+                [FastPathInputEvent::KeyboardEvent(
+                    flags | KeyboardFlags::RELEASE,
+                    code
+                )]
+            );
+        }
+    }
 }

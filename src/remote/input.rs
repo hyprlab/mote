@@ -66,14 +66,17 @@ impl Held {
 
     /// The input to send for `input`, if any: a key let go of that isn't
     /// down, a button already in the state asked for and the pointer where
-    /// it already is send nothing.
+    /// it already is send nothing. A key pressed while down is its repeat,
+    /// and goes as it was first pressed.
     pub(crate) fn apply(&mut self, input: Input) -> Option<Input> {
         match input {
             Input::Key { key, down: true } => {
-                if !self.is_key_down(key.scancode) {
+                let held = self.keys.iter().find(|k| k.scancode == key.scancode);
+                let key = held.copied().unwrap_or_else(|| {
                     self.keys.push(key);
-                }
-                Some(input)
+                    key
+                });
+                Some(Input::Key { key, down: true })
             }
             Input::Key { key, down: false } => {
                 let at = self.keys.iter().position(|k| k.scancode == key.scancode)?;
@@ -141,6 +144,20 @@ mod tests {
             })
         );
         assert!(!held.is_key_down(A.scancode));
+    }
+
+    #[test]
+    fn a_held_key_repeats_and_is_let_go_of_once() {
+        let mut held = Held::default();
+        let down = Input::Key { key: A, down: true };
+        assert_eq!(held.apply(down), Some(down));
+        // Shift went down meanwhile: GDK now calls the key "A".
+        let repeat = Input::Key {
+            key: Key { keysym: 0x41, ..A },
+            down: true,
+        };
+        assert_eq!(held.apply(repeat), Some(down));
+        assert_eq!(held.release_all().len(), 1);
     }
 
     #[test]

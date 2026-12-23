@@ -323,11 +323,7 @@ impl Display {
             })
             .map_or(0, |(_, key)| glib::translate::IntoGlib::into_glib(key));
         let key = Key { scancode, keysym };
-        if !down {
-            self.apply(Input::Key { key, down: false });
-        } else if !self.imp().state.borrow().is_key_down(scancode) {
-            self.apply(Input::Key { key, down: true });
-        }
+        self.apply(Input::Key { key, down });
         true
     }
 
@@ -739,8 +735,9 @@ fn connect_input(display: &Display) {
                 let key = Key { scancode, keysym };
                 if keymap::taps_on_change(keycode) {
                     display.tap(key);
-                } else if !display.imp().state.borrow().is_key_down(scancode) {
-                    // The server repeats a held key itself.
+                } else {
+                    // Held, it comes again at this computer's own rate.
+                    // Windows and VNC servers repeat nothing themselves.
                     display.apply(Input::Key { key, down: true });
                 }
             }
