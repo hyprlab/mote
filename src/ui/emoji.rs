@@ -362,7 +362,9 @@ fn clear_pango_cache(loaded: &libloading::os::unix::Library, fonts: &pango::Font
     }
 }
 
-#[cfg(test)]
+// Not on macOS, where GTK only starts on the main thread, which tests don't
+// run on.
+#[cfg(all(test, not(target_os = "macos")))]
 mod tests {
     use super::*;
 
