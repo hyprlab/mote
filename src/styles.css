@@ -120,6 +120,11 @@ row.other-address.drop-below:drop(active) {
 .rail-list {
   background-color: transparent;
 }
+/* The rail from the window's top edge: Quick Connect level with the header's
+   buttons beside it, its 34px disc in the header's 46. */
+.rail-to-top .rail-list {
+  padding-top: 0;
+}
 .rail-list > row.rail-row {
   min-height: 0;
   padding: 6px 0;
