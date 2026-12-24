@@ -46,6 +46,9 @@ impl SignIn {
         let remember = adw::SwitchRow::new();
         remember.set_title(&i18n("Remember Password"));
         remember.set_active(true);
+        // With nothing saved there is nothing to remember it by, except for
+        // the connection to be saved with it.
+        remember.set_visible(!connection.transient);
         // VNC has no domains, and most of its servers want a password
         // alone; a user name, when one does. A Mac wants an account.
         domain.set_visible(connection.protocol == crate::connection::Protocol::Rdp);

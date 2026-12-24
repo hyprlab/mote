@@ -166,6 +166,8 @@ fn connect_reorder(list: &gtk::ListBox, line: &gtk::Box, sender: &ComponentSende
     list.add_controller(source);
 
     let target = gtk::DropTarget::new(String::static_type(), gdk::DragAction::MOVE);
+    // Read as the drag comes in: a group's circle has no place in the list.
+    target.set_preload(true);
     target.connect_motion(glib::clone!(
         #[weak]
         list,
@@ -173,8 +175,12 @@ fn connect_reorder(list: &gtk::ListBox, line: &gtk::Box, sender: &ComponentSende
         line,
         #[upgrade_or]
         gdk::DragAction::empty(),
-        move |_, _, y| {
-            let place = landing(&list, y).and_then(|(row, after)| {
+        move |target, _, y| {
+            let dragged = target.value().and_then(|v| v.get::<String>().ok());
+            let place = dragged
+                .filter(|dragged| !super::rail::is_group(dragged))
+                .and_then(|_| landing(&list, y));
+            let place = place.and_then(|(row, after)| {
                 let overlay = line.parent()?;
                 let bounds = row.compute_bounds(&overlay)?;
                 Some(if after {
@@ -307,19 +313,14 @@ impl AppModel {
             }
             SortOrder::Custom => {}
         }
-        if self.settings.show_groups {
-            // Ungrouped first, then each group under its name, in order.
-            // The sort is stable, so each group keeps the order above.
-            shown.sort_by(|a, b| {
-                (!a.group.is_empty(), a.group.to_lowercase())
-                    .cmp(&(!b.group.is_empty(), b.group.to_lowercase()))
-            });
-        }
+        // By group, in the rail's order. The sort is stable, so each group
+        // keeps the order above.
+        shown.sort_by_key(|c| self.groups.position(&c.group));
         shown
     }
 
     /// Put connection `id` just before or after `target`, in `target`'s
-    /// group while groups show. Any other order becomes the custom one,
+    /// group. Any other order becomes the custom one,
     /// starting from the order on screen.
     pub(super) fn move_connection(
         &mut self,
@@ -350,9 +351,7 @@ impl AppModel {
         let Some(to) = position(&self.connections, target) else {
             return;
         };
-        if self.settings.show_groups {
-            conn.group = self.connections[to].group.clone();
-        }
+        conn.group = self.connections[to].group.clone();
         self.connections.insert(to + usize::from(after), conn);
         config::save_connections(&self.connections);
         self.rebuild_list();
@@ -364,22 +363,33 @@ impl AppModel {
         }
     }
 
-    pub(super) fn rebuild_list(&self) {
+    /// List the connections of the group on screen, or those the search
+    /// finds in every group, under their groups' names.
+    pub(super) fn rebuild_list(&mut self) {
+        self.sync_groups();
         self.quiet.set(true);
         self.list.remove_all();
-        self.index_groups();
 
+        let searching = !self.query.is_empty();
         let shown: Vec<&Connection> = self
             .ordered()
             .into_iter()
-            .filter(|c| self.query.is_empty() || c.matches(&self.query))
+            .filter(|c| {
+                if searching {
+                    c.matches(&self.query)
+                } else {
+                    c.group == self.settings.group
+                }
+            })
             .collect();
 
         let mut group: Option<&str> = None;
         for conn in &shown {
-            if self.settings.show_groups && !conn.group.is_empty() && group != Some(&conn.group) {
+            if searching && self.groups.len() > 1 && group != Some(&conn.group) {
                 group = Some(&conn.group);
-                self.list.append(&heading(&conn.group));
+                if let Some(group) = self.groups.get(&conn.group) {
+                    self.list.append(&heading(group.key(), &group.title()));
+                }
             }
             let open = self.live.contains(&conn.id);
             let row = connection_row(conn, &self.settings, open);
@@ -389,8 +399,11 @@ impl AppModel {
             }
         }
 
-        let hint = if !shown.is_empty() || self.query.is_empty() {
+        let hint = if !shown.is_empty() {
             None
+        } else if !searching {
+            // The page beside says it when there are none at all.
+            (!self.connections.is_empty()).then(|| i18n("No Connections"))
         } else if let Some((host, _)) = split_address(&self.query) {
             Some(i18n_f(
                 "Press Enter to add {address}",
@@ -405,13 +418,14 @@ impl AppModel {
     }
 }
 
-fn heading(text: &str) -> gtk::ListBoxRow {
+/// The name of the group at `key` over its connections.
+fn heading(key: &str, text: &str) -> gtk::ListBoxRow {
     let row = gtk::ListBoxRow::new();
     row.set_selectable(false);
     row.set_activatable(false);
     row.set_can_focus(false);
     row.add_css_class("sidebar-heading");
-    row.set_widget_name(&format!("{GROUP_PREFIX}{text}"));
+    row.set_widget_name(&format!("{GROUP_PREFIX}{key}"));
     let label = gtk::Label::new(Some(text));
     label.set_xalign(0.0);
     label.set_ellipsize(gtk::pango::EllipsizeMode::End);
@@ -422,13 +436,18 @@ fn heading(text: &str) -> gtk::ListBoxRow {
     row
 }
 
-/// A connection's row; `open` when a session to it is connected.
+/// A connection's row; `open` when a session to it is connected. One that
+/// Quick Connect opened offers to save it in place of editing it, and has a
+/// session to stop whether connected or not.
 fn connection_row(conn: &Connection, settings: &Settings, open: bool) -> gtk::ListBoxRow {
     let row = gtk::ListBoxRow::new();
     row.add_css_class("connection-card");
     // For the row's menu, which offers Disconnect then.
     if open {
         row.add_css_class("connected");
+    }
+    if conn.transient {
+        row.add_css_class("quick");
     }
     row.set_widget_name(&format!("{ROW_PREFIX}{}", conn.id));
     let line = gtk::Box::new(gtk::Orientation::Horizontal, 12);
@@ -450,7 +469,9 @@ fn connection_row(conn: &Connection, settings: &Settings, open: bool) -> gtk::Li
     // The protocol always, so RDP and VNC rows read alike; the address
     // too unless it is the title already.
     let protocol = conn.kind().name();
-    let caption = if settings.show_hosts && !conn.name.trim().is_empty() {
+    let caption = if conn.transient {
+        format!("{protocol} · {}", i18n("Quick Connect"))
+    } else if settings.show_hosts && !conn.name.trim().is_empty() {
         format!("{protocol} · {}", conn.address())
     } else {
         protocol.to_owned()
@@ -474,7 +495,7 @@ fn connection_row(conn: &Connection, settings: &Settings, open: bool) -> gtk::Li
     let actions = gtk::Box::new(gtk::Orientation::Horizontal, 2);
     actions.set_valign(gtk::Align::Center);
     // Connect, or Disconnect while a session to it is up.
-    let session = if open {
+    let session = if open || conn.transient {
         (
             "media-playback-stop-symbolic",
             i18n("Disconnect"),
@@ -487,14 +508,12 @@ fn connection_row(conn: &Connection, settings: &Settings, open: bool) -> gtk::Li
             "win.connect-to",
         )
     };
-    for (icon, label, action) in [
-        (
-            "document-edit-symbolic",
-            i18n("Edit Connection"),
-            "win.edit-connection",
-        ),
-        session,
-    ] {
+    let edit = if conn.transient {
+        ("document-save-symbolic", i18n("Save Connection…"))
+    } else {
+        ("document-edit-symbolic", i18n("Edit Connection"))
+    };
+    for (icon, label, action) in [(edit.0, edit.1, "win.edit-connection"), session] {
         let button = gtk::Button::builder()
             .icon_name(icon)
             .tooltip_text(&label)

@@ -1,5 +1,5 @@
-//! What Mote keeps on disk: `settings.toml`, `connections.toml` and
-//! `certificates.toml` in the directory `paths::config_dir` names, the same
+//! What Mote keeps on disk: `settings.toml`, `connections.toml`,
+//! `groups.toml` and `certificates.toml` in the directory `paths::config_dir` names, the same
 //! for every kind of install. Passwords are never here; see `secrets`.
 
 use std::io::Write;
@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 
 use crate::connection::{Connection, DEFAULT_PORT, Quality, Scaling};
+use crate::groups::Group;
 use crate::rdp::h264::Source;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -70,7 +71,8 @@ impl Default for WindowState {
 pub(crate) struct Settings {
     pub(crate) color_scheme: ColorScheme,
     pub(crate) sort: SortOrder,
-    pub(crate) show_groups: bool,
+    /// The group the sidebar shows; empty for the default one.
+    pub(crate) group: String,
     pub(crate) show_hosts: bool,
     /// Each connection in the sidebar shows its picture.
     pub(crate) show_avatars: bool,
@@ -93,6 +95,9 @@ pub(crate) struct Settings {
     pub(crate) keyboard_layout: u32,
     /// Sessions hold the desktop's shortcuts back while they have focus.
     pub(crate) grab_keyboard: bool,
+    /// Fullscreen, the header moves the desktop down as it shows, rather
+    /// than cover its top edge.
+    pub(crate) header_pushes: bool,
     /// A session whose network drops connects again.
     pub(crate) reconnect: bool,
     /// A session says, the first time, that the shortcuts are held back.
@@ -122,7 +127,7 @@ impl Default for Settings {
         Self {
             color_scheme: ColorScheme::System,
             sort: SortOrder::Name,
-            show_groups: true,
+            group: String::new(),
             show_hosts: true,
             show_avatars: true,
             show_large_avatars: true,
@@ -138,6 +143,7 @@ impl Default for Settings {
             default_new_window: false,
             keyboard_layout: 0,
             grab_keyboard: true,
+            header_pushes: false,
             reconnect: true,
             grab_notice: true,
             h264_warning: true,
@@ -228,11 +234,39 @@ pub(crate) fn load_connections() -> Vec<Connection> {
         .connections
 }
 
+/// Save the connections, but those Quick Connect opened, which go with
+/// their sessions.
 pub(crate) fn save_connections(connections: &[Connection]) {
-    let file = ConnectionsFile {
-        connections: connections.to_vec(),
+    save(&dir().join("connections.toml"), &to_keep(connections));
+}
+
+fn to_keep(connections: &[Connection]) -> ConnectionsFile {
+    ConnectionsFile {
+        connections: connections
+            .iter()
+            .filter(|c| !c.transient)
+            .cloned()
+            .collect(),
+    }
+}
+
+#[derive(Default, Serialize, Deserialize)]
+struct GroupsFile {
+    #[serde(default, rename = "group")]
+    groups: Vec<Group>,
+}
+
+pub(crate) fn load_groups() -> Vec<Group> {
+    load::<GroupsFile>(&dir().join("groups.toml"))
+        .unwrap_or_default()
+        .groups
+}
+
+pub(crate) fn save_groups(groups: &[Group]) {
+    let file = GroupsFile {
+        groups: groups.to_vec(),
     };
-    save(&dir().join("connections.toml"), &file);
+    save(&dir().join("groups.toml"), &file);
 }
 
 /// A server certificate trusted on first use, by the address it was
@@ -430,7 +464,51 @@ mod tests {
         let s: Settings = toml::from_str("sort = \"recently-used\"").unwrap();
         assert_eq!(s.sort, SortOrder::RecentlyUsed);
         assert_eq!(s.default_port, DEFAULT_PORT);
-        assert!(s.show_groups && s.show_avatars && s.show_large_avatars);
+        assert!(s.show_avatars && s.show_large_avatars && !s.header_pushes);
+        // One an older version wrote, with a setting there is no more.
+        let s: Settings = toml::from_str("show_groups = false\nshow_hosts = false").unwrap();
+        assert!(!s.show_hosts && s.group.is_empty());
+    }
+
+    #[test]
+    fn a_quick_connection_is_never_written() {
+        let quick = Connection {
+            host: "quick".into(),
+            transient: true,
+            ..Connection::default()
+        };
+        let saved = Connection {
+            host: "saved".into(),
+            ..Connection::default()
+        };
+        let file = to_keep(&[quick, saved]);
+        assert_eq!(file.connections.len(), 1);
+        assert_eq!(file.connections[0].host, "saved");
+        let text = toml::to_string_pretty(&file).unwrap();
+        assert!(!text.contains("transient"), "{text}");
+    }
+
+    #[test]
+    fn groups_round_trip() {
+        let file = GroupsFile {
+            groups: vec![
+                Group {
+                    is_default: true,
+                    color: "#3584e4".into(),
+                    ..Group::default()
+                },
+                Group {
+                    name: "Lab".into(),
+                    color: "#2190a4".into(),
+                    picture: "a.png".into(),
+                    ..Group::default()
+                },
+            ],
+        };
+        let text = toml::to_string_pretty(&file).unwrap();
+        assert!(text.contains("default = true"), "{text}");
+        let back: GroupsFile = toml::from_str(&text).unwrap();
+        assert_eq!(back.groups, file.groups);
     }
 
     #[test]

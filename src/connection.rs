@@ -101,6 +101,10 @@ pub(crate) struct Connection {
     pub(crate) distro: Option<Distro>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) graphics: Option<Graphics>,
+    /// Opened with Quick Connect: listed while its session is open, and
+    /// never saved.
+    #[serde(skip)]
+    pub(crate) transient: bool,
 }
 
 /// What the server speaks. Profiles from before VNC have none, and are RDP.
@@ -333,6 +337,7 @@ impl Default for Connection {
             server: None,
             distro: None,
             graphics: None,
+            transient: false,
         }
     }
 }

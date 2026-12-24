@@ -70,7 +70,6 @@ fn side_page(id: &str) -> Option<&'static SidePage> {
 pub(crate) enum PrefChange {
     ColorScheme(ColorScheme),
     Sort(SortOrder),
-    ShowGroups(bool),
     ShowHosts(bool),
     ShowAvatars(bool),
     ShowLargeAvatars(bool),
@@ -87,6 +86,7 @@ pub(crate) enum PrefChange {
     /// A Windows layout ID; 0 follows this computer's.
     KeyboardLayout(u32),
     GrabKeyboard(bool),
+    HeaderPushes(bool),
     Reconnect(bool),
     GrabNotice(bool),
     H264Warning(bool),

@@ -28,7 +28,8 @@ The full list. The [README](../README.md) carries a shorter one, and
 - **Multiple monitors:** fullscreen on all monitors, with a screen per
   monitor where the server supports it.
 - **Where a session lives:** beside the connection list in the main window,
-  in a window of its own, or fullscreen.
+  in a window of its own, or fullscreen, where the header at the top edge
+  covers the desktop or pushes it down, as set in Settings.
 
 ## Speed
 
@@ -79,8 +80,15 @@ The full list. The [README](../README.md) carries a shorter one, and
 
 - **Settings per connection** with defaults that suit a Linux RDP or VNC
   server, and New Connection Defaults in Settings.
-- **The connection list:** search, groups, last-used order, and a search
-  field that takes `host[:port]` or `vnc://host[:port]` to connect at once.
+- **Groups:** a rail beside the connection list shows one group at a time,
+  each with a color, and initials or an emoji. Connections and groups are
+  moved by dragging.
+- **Quick Connect:** a session to an address without a saved connection,
+  which can be saved while the session is open.
+- **Avatars:** a robot, an image or an emoji for each connection.
+- **The connection list:** search across every group, last-used order, and
+  a search field that takes `host[:port]` or `vnc://host[:port]` to connect
+  at once.
 - **Import and export:** `.rdp` and `.vnc` files, and Remmina's profiles.
 - **Commands** run before connecting and after disconnecting.
 

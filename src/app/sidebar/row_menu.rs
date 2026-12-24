@@ -7,6 +7,7 @@ use adw::prelude::*;
 use gtk::{gdk, gio, glib};
 
 use super::super::groups::SharedGroups;
+use super::super::rail::group_menu;
 use super::{heading_group, row_id};
 use crate::i18n::i18n;
 
@@ -110,9 +111,19 @@ fn open(
         (Some(id), _) => {
             let groups = groups.borrow();
             let current = groups.of.get(&id).map_or("", String::as_str);
-            menu(&id, row.has_css_class("connected"), current, &groups.names)
+            if row.has_css_class("quick") {
+                quick_menu(&id)
+            } else {
+                menu(
+                    &id,
+                    row.has_css_class("connected"),
+                    current,
+                    &groups.choices,
+                )
+            }
         }
-        (None, Some(group)) => group_menu(&group),
+        // Only the default group's key is empty.
+        (None, Some(group)) => group_menu(&group, group.is_empty(), false, false),
         (None, None) => return false,
     };
     // Set on the list's container, not the list: GtkListBox empties itself
@@ -134,14 +145,24 @@ fn open(
     true
 }
 
+fn item(id: &str, label: String, action: &str) -> gio::MenuItem {
+    let item = gio::MenuItem::new(Some(&label), None);
+    item.set_action_and_target_value(Some(action), Some(&id.to_variant()));
+    item
+}
+
+/// The menu of a connection Quick Connect opened.
+fn quick_menu(id: &str) -> gio::Menu {
+    let menu = gio::Menu::new();
+    menu.append_item(&item(id, i18n("Disconnect"), "win.disconnect-from"));
+    menu.append_item(&item(id, i18n("Save Connection…"), "win.edit-connection"));
+    menu
+}
+
 /// A connection's menu: what the details page's header offers, for `id`,
 /// and the groups it can move to from `current`.
-fn menu(id: &str, connected: bool, current: &str, groups: &[String]) -> gio::Menu {
-    let item = |label: String, action: &str| {
-        let item = gio::MenuItem::new(Some(&label), None);
-        item.set_action_and_target_value(Some(action), Some(&id.to_variant()));
-        item
-    };
+fn menu(id: &str, connected: bool, current: &str, groups: &[(String, String)]) -> gio::Menu {
+    let item = |label: String, action: &str| item(id, label, action);
     let menu = gio::Menu::new();
     let session = gio::Menu::new();
     session.append_item(&if connected {
@@ -161,11 +182,8 @@ fn menu(id: &str, connected: bool, current: &str, groups: &[String]) -> gio::Men
         );
         item
     };
-    if !current.is_empty() {
-        names.append_item(&to(&i18n("No Group"), ""));
-    }
-    for group in groups.iter().filter(|g| *g != current) {
-        names.append_item(&to(group, group));
+    for (key, title) in groups.iter().filter(|(key, _)| key != current) {
+        names.append_item(&to(title, key));
     }
     into.append_section(None, &names);
     let new = gio::Menu::new();
@@ -181,18 +199,5 @@ fn menu(id: &str, connected: bool, current: &str, groups: &[String]) -> gio::Men
     let delete = gio::Menu::new();
     delete.append_item(&item(i18n("Delete…"), "win.delete-connection"));
     menu.append_section(None, &delete);
-    menu
-}
-
-/// A group heading's menu.
-fn group_menu(group: &str) -> gio::Menu {
-    let item = |label: String, action: &str| {
-        let item = gio::MenuItem::new(Some(&label), None);
-        item.set_action_and_target_value(Some(action), Some(&group.to_variant()));
-        item
-    };
-    let menu = gio::Menu::new();
-    menu.append_item(&item(i18n("Rename Group…"), "win.rename-group"));
-    menu.append_item(&item(i18n("Ungroup"), "win.ungroup"));
     menu
 }

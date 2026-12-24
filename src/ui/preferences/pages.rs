@@ -180,6 +180,18 @@ fn sessions(settings: &Settings, sender: &ComponentSender<Preferences>) -> adw::
     grab.connect_active_notify(move |r| out.emit(PrefChange::GrabKeyboard(r.is_active())));
     keyboard.add(&grab);
 
+    let fullscreen = adw::PreferencesGroup::new();
+    fullscreen.set_title(&i18n("Fullscreen"));
+    let pushes = adw::SwitchRow::new();
+    pushes.set_title(&i18n("Header Pushes the Desktop Down"));
+    pushes.set_subtitle(&i18n(
+        "The desktop’s bottom edge is out of sight while the header shows",
+    ));
+    pushes.set_active(settings.header_pushes);
+    let out = sender.output_sender().clone();
+    pushes.connect_active_notify(move |r| out.emit(PrefChange::HeaderPushes(r.is_active())));
+    fullscreen.add(&pushes);
+
     let network = adw::PreferencesGroup::new();
     network.set_title(&i18n("Network"));
     let reconnect = adw::SwitchRow::new();
@@ -228,7 +240,7 @@ fn sessions(settings: &Settings, sender: &ComponentSender<Preferences>) -> adw::
         notices.add(&row);
     }
 
-    page_with(&[&keyboard, &network, &notices])
+    page_with(&[&keyboard, &fullscreen, &network, &notices])
 }
 
 fn combo(title: &str, labels: &[String]) -> adw::ComboRow {
@@ -289,13 +301,6 @@ fn appearance(settings: &Settings, sender: &ComponentSender<Preferences>) -> adw
 fn sidebar(settings: &Settings, sender: &ComponentSender<Preferences>) -> adw::PreferencesPage {
     let group = adw::PreferencesGroup::new();
     group.set_title(&i18n("Connections"));
-
-    let groups = adw::SwitchRow::new();
-    groups.set_title(&i18n("Show Groups"));
-    groups.set_active(settings.show_groups);
-    let out = sender.output_sender().clone();
-    groups.connect_active_notify(move |r| out.emit(PrefChange::ShowGroups(r.is_active())));
-    group.add(&groups);
 
     let hosts = adw::SwitchRow::new();
     hosts.set_title(&i18n("Show Addresses"));

@@ -252,7 +252,7 @@ anyone at the keyboard. `MOTE_SHOWCASE_OPEN` takes comma-separated steps:
 `connect:<name>` connects to the connection of that name, after which
 `detach` moves its session to a window of its own, `fullscreen` makes it
 fullscreen, and `scaling:resize`, `scaling:fit` or `scaling:actual` sets how
-it is scaled. `delay:<seconds>` makes the steps after it wait.
+it is scaled. `src/app/showcase.rs` lists the rest. `delay:<seconds>` makes the steps after it wait.
 Point `XDG_CONFIG_HOME` at a scratch directory to keep it away from your own
 connections.
 

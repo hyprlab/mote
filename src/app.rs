@@ -1,6 +1,6 @@
 //! The main window, laid out like Hylki's: a sidebar with the app's name and
-//! main menu above it, New Connection and the connections beneath, and the
-//! chosen connection beside it.
+//! main menu above it, the rail of groups and the chosen group's connections
+//! beneath, and the chosen connection beside it.
 
 mod about;
 mod actions;
@@ -9,6 +9,9 @@ mod files;
 mod groups;
 #[cfg(target_os = "macos")]
 mod macos;
+mod prefs;
+mod quick;
+mod rail;
 mod sessions;
 mod showcase;
 mod sidebar;
@@ -22,10 +25,11 @@ use adw::prelude::*;
 use gtk::glib;
 use relm4::prelude::*;
 
-use crate::config::{self, ColorScheme, Settings};
+use crate::config::{self, Settings};
 use crate::connection::{Connection, split_address};
+use crate::groups::{Group, Groups};
 use crate::i18n::{i18n, i18n_f};
-use crate::secrets::{self, Secret};
+use crate::secrets::{self, Password, Secret};
 use crate::ui::editor::{Editor, EditorInit, EditorOutput};
 use crate::ui::preferences::{PrefChange, Preferences};
 use crate::ui::scan::{Scan, ScanInit, ScanMsg, ScanOutput};
@@ -62,8 +66,13 @@ pub(crate) struct AppModel {
     live: HashSet<String>,
     /// The windows of the sessions moved out of this one.
     detached: HashMap<String, adw::ApplicationWindow>,
+    groups: Groups,
     /// The groups, for the sidebar's menus.
-    groups: groups::SharedGroups,
+    group_index: groups::SharedGroups,
+    rail: rail::Rail,
+    /// The passwords of the connections Quick Connect opened, which never
+    /// reach the keyring unless one is saved.
+    quick: HashMap<String, Password>,
 }
 
 #[derive(Debug)]
@@ -71,6 +80,9 @@ pub(crate) enum AppMsg {
     /// `host` fills the address in, from the search field.
     NewConnection(Option<String>),
     Select(String),
+    /// Ask where to, for a session to a connection that isn't saved.
+    QuickConnect,
+    QuickStart(Box<Connection>, Password),
     Search(String),
     /// Enter in the search field.
     SearchActivated,
@@ -96,24 +108,39 @@ pub(crate) enum AppMsg {
         target: String,
         after: bool,
     },
-    /// Put a connection in a group; an empty one for none.
+    /// List a group's connections, by its key.
+    PickGroup(String),
+    /// Put a connection in a group.
     SetGroup {
         id: String,
         group: String,
     },
-    /// Ask for a new group's name, for this connection.
-    NewGroup(String),
-    RenameGroup(String),
-    /// Move a group's connections to another, or to none.
-    Regroup {
-        old: String,
-        new: String,
+    /// Make a group, with this connection in it if there is one.
+    NewGroup(Option<String>),
+    EditGroup(String),
+    /// What the group dialog was left with; `key` is the group it changed.
+    GroupEdited {
+        key: Option<String>,
+        connection: Option<String>,
+        group: Box<Group>,
+    },
+    DeleteGroup(String),
+    RestoreGroup(Box<groups::Deleted>),
+    /// Move a group to the gap before the one at `gap`.
+    MoveGroup {
+        key: String,
+        gap: usize,
+    },
+    /// Move a group past its neighbor.
+    NudgeGroup {
+        key: String,
+        down: bool,
     },
     Delete(String),
     Saved {
         connection: Box<Connection>,
         /// The passwords changed in the editor; an empty one is forgotten.
-        passwords: Vec<(Secret, crate::secrets::Password)>,
+        passwords: Vec<(Secret, Password)>,
     },
     EditorClosed,
     ImportRdp,
@@ -167,9 +194,10 @@ impl Component for AppModel {
                 #[local_ref]
                 #[wrap(Some)]
                 set_child = split -> adw::OverlaySplitView {
-                    set_min_sidebar_width: 220.0,
-                    set_max_sidebar_width: 300.0,
-                    set_sidebar_width_fraction: 0.25,
+                    // The rail's 64 and a list beside it.
+                    set_min_sidebar_width: 284.0,
+                    set_max_sidebar_width: 364.0,
+                    set_sidebar_width_fraction: 0.32,
 
                     #[wrap(Some)]
                     set_sidebar = &adw::ToolbarView {
@@ -210,41 +238,49 @@ impl Component for AppModel {
                             },
                         },
 
-                        // Hidden until the search button or Ctrl+F; Escape
-                        // closes it and clears the search.
-                        #[local_ref]
-                        add_top_bar = search_bar -> gtk::SearchBar {
-                            #[local_ref]
-                            #[wrap(Some)]
-                            set_child = search -> gtk::SearchEntry {
-                                set_hexpand: true,
-                                set_placeholder_text: Some(&i18n("Search or Enter an Address")),
-                                connect_search_changed[sender] => move |e| {
-                                    sender.input(AppMsg::Search(e.text().into()));
-                                },
-                                connect_activate => AppMsg::SearchActivated,
-                            },
-                        },
-
                         #[wrap(Some)]
                         set_content = &gtk::Box {
-                            set_orientation: gtk::Orientation::Vertical,
+                            #[local_ref]
+                            rail_strip -> gtk::Box {},
+                            gtk::Separator {
+                                set_orientation: gtk::Orientation::Vertical,
+                                add_css_class: "rail-sep",
+                            },
+                            gtk::Box {
+                                set_orientation: gtk::Orientation::Vertical,
+                                set_hexpand: true,
 
-                            gtk::ScrolledWindow {
-                                set_vexpand: true,
-                                set_hscrollbar_policy: gtk::PolicyType::Never,
-
-                                #[wrap(Some)]
-                                set_child = &gtk::Overlay {
+                                // Hidden until the search button or Ctrl+F;
+                                // Escape closes it and clears the search.
+                                #[local_ref]
+                                search_bar -> gtk::SearchBar {
+                                    #[local_ref]
                                     #[wrap(Some)]
-                                    set_child = &gtk::Box {
-                                        set_orientation: gtk::Orientation::Vertical,
-                                        #[local_ref]
-                                        list -> gtk::ListBox {},
-                                        #[local_ref]
-                                        hint -> gtk::Label {},
+                                    set_child = search -> gtk::SearchEntry {
+                                        set_hexpand: true,
+                                        set_placeholder_text: Some(&i18n("Search or Enter an Address")),
+                                        connect_search_changed[sender] => move |e| {
+                                            sender.input(AppMsg::Search(e.text().into()));
+                                        },
+                                        connect_activate => AppMsg::SearchActivated,
                                     },
-                                    add_overlay: drop_line,
+                                },
+                                gtk::ScrolledWindow {
+                                    set_vexpand: true,
+                                    set_hscrollbar_policy: gtk::PolicyType::Never,
+
+                                    #[wrap(Some)]
+                                    set_child = &gtk::Overlay {
+                                        #[wrap(Some)]
+                                        set_child = &gtk::Box {
+                                            set_orientation: gtk::Orientation::Vertical,
+                                            #[local_ref]
+                                            list -> gtk::ListBox {},
+                                            #[local_ref]
+                                            hint -> gtk::Label {},
+                                        },
+                                        add_overlay: drop_line,
+                                    },
                                 },
                             },
                         },
@@ -350,7 +386,7 @@ impl Component for AppModel {
         // Only X11 reads a window's own icon; Wayland goes by the app ID.
         gtk::Window::set_default_icon_name(crate::APP_ID);
         let settings = config::load_settings();
-        apply_color_scheme(settings.color_scheme);
+        prefs::apply_color_scheme(settings.color_scheme);
         #[cfg(target_os = "macos")]
         {
             macos::apply_text_size();
@@ -369,10 +405,12 @@ impl Component for AppModel {
         hint.add_css_class("sidebar-hint");
         let quiet = Rc::new(Cell::new(false));
         let drop_line = &sidebar::drop_line();
-        let groups = groups::SharedGroups::default();
-        sidebar::connect_list(list, drop_line, &groups, &quiet, &sender);
+        let group_index = groups::SharedGroups::default();
+        sidebar::connect_list(list, drop_line, &group_index, &quiet, &sender);
+        let rail = rail::Rail::new(sender.input_sender());
+        let rail_strip = &rail.root.clone();
 
-        let model = AppModel {
+        let mut model = AppModel {
             settings,
             connections: config::load_connections(),
             selected: None,
@@ -393,7 +431,10 @@ impl Component for AppModel {
             sessions: HashMap::new(),
             live: HashSet::new(),
             detached: HashMap::new(),
-            groups,
+            groups: Groups::new(config::load_groups()),
+            group_index,
+            rail,
+            quick: HashMap::new(),
         };
         let split = &model.split.clone();
         let panes = &model.panes.clone();
@@ -449,7 +490,7 @@ impl Component for AppModel {
     fn update(&mut self, msg: Self::Input, sender: ComponentSender<Self>, root: &Self::Root) {
         match msg {
             AppMsg::NewConnection(host) => {
-                let mut conn = self.settings.new_connection();
+                let mut conn = self.new_connection();
                 if let Some(host) = host {
                     // A VNC address says so; anything else is RDP.
                     match host.strip_prefix("vnc://") {
@@ -461,8 +502,10 @@ impl Component for AppModel {
                         None => conn.host = host,
                     }
                 }
-                self.open_editor(conn, true, &sender, root);
+                self.open_editor(conn, true, None, &sender, root);
             }
+            AppMsg::QuickConnect => self.ask_quick_connect(root, &sender),
+            AppMsg::QuickStart(conn, password) => self.quick_start(*conn, password, &sender),
             AppMsg::Select(id) => self.select(Some(id)),
             AppMsg::Search(text) => {
                 self.query = text.trim().to_lowercase();
@@ -475,15 +518,11 @@ impl Component for AppModel {
                 self.search.grab_focus();
             }
             AppMsg::EditSelected => {
-                if let Some(conn) = self.selected_connection().cloned() {
-                    self.open_editor(conn, false, &sender, root);
+                if let Some(id) = self.selected.clone() {
+                    self.edit(&id, &sender, root);
                 }
             }
-            AppMsg::Edit(id) => {
-                if let Some(conn) = self.connections.iter().find(|c| c.id == id).cloned() {
-                    self.open_editor(conn, false, &sender, root);
-                }
-            }
+            AppMsg::Edit(id) => self.edit(&id, &sender, root),
             AppMsg::Connect(id) => self.connect(&id, &sender),
             AppMsg::ConnectSelected => {
                 if let Some(id) = self.selected.clone() {
@@ -499,15 +538,11 @@ impl Component for AppModel {
             }
             AppMsg::Duplicate(id) => self.duplicate(&id, &sender),
             AppMsg::DeleteSelected => {
-                if let Some(conn) = self.selected_connection() {
-                    files::confirm_delete(conn, root, &sender);
+                if let Some(id) = self.selected.clone() {
+                    self.ask_delete(&id, root, &sender);
                 }
             }
-            AppMsg::ConfirmDelete(id) => {
-                if let Some(conn) = self.connections.iter().find(|c| c.id == id) {
-                    files::confirm_delete(conn, root, &sender);
-                }
-            }
+            AppMsg::ConfirmDelete(id) => self.ask_delete(&id, root, &sender),
             AppMsg::Export(id) => {
                 if let Some(conn) = self.connections.iter().find(|c| c.id == id) {
                     files::choose_export_path(conn, root, &sender);
@@ -549,10 +584,7 @@ impl Component for AppModel {
             AppMsg::AddFound(found) => self.add_found(*found, &sender, root),
             AppMsg::ScanNetworks(networks) => {
                 self.settings.scan_networks = networks;
-                let disk = config::load_settings();
-                self.settings.window = disk.window;
-                self.settings.about_height = disk.about_height;
-                config::save_settings(&self.settings);
+                self.store_settings();
             }
             AppMsg::ScanClosed => self.scan = None,
             AppMsg::ExportSelected => {
@@ -565,9 +597,18 @@ impl Component for AppModel {
             AppMsg::Pref(change) => self.apply_pref(change),
             AppMsg::Move { id, target, after } => self.move_connection(&id, &target, after, root),
             AppMsg::SetGroup { id, group } => self.set_group(&id, &group),
-            AppMsg::NewGroup(id) => self.ask_new_group(id, root, &sender),
-            AppMsg::RenameGroup(old) => self.ask_rename_group(old, root, &sender),
-            AppMsg::Regroup { old, new } => self.regroup(&old, &new),
+            AppMsg::PickGroup(key) => self.pick_group(&key),
+            AppMsg::NewGroup(connection) => self.edit_group(None, connection, root, &sender),
+            AppMsg::EditGroup(key) => self.edit_group(Some(key), None, root, &sender),
+            AppMsg::GroupEdited {
+                key,
+                connection,
+                group,
+            } => self.group_edited(key, connection, *group),
+            AppMsg::DeleteGroup(key) => self.delete_group(&key, &sender),
+            AppMsg::RestoreGroup(deleted) => self.restore_group(*deleted),
+            AppMsg::MoveGroup { key, gap } => self.move_group(&key, gap),
+            AppMsg::NudgeGroup { key, down } => self.nudge_group(&key, down),
             AppMsg::About => about::present(root),
             AppMsg::Shortcuts => actions::present_shortcuts(root),
             AppMsg::ShowcaseSettingsPage(page) => self.showcase_settings_page(&page),
@@ -614,8 +655,34 @@ impl AppModel {
         self.connections.iter().find(|c| &c.id == id)
     }
 
+    /// A blank connection, in the group on screen.
+    fn new_connection(&self) -> Connection {
+        Connection {
+            group: self.settings.group.clone(),
+            ..self.settings.new_connection()
+        }
+    }
+
+    /// Ask before deleting a connection. One that was never saved has
+    /// nothing to lose but its session.
+    fn ask_delete(&self, id: &str, root: &adw::ApplicationWindow, sender: &ComponentSender<Self>) {
+        match self.connections.iter().find(|c| c.id == id) {
+            Some(conn) if conn.transient => self.end_session(id),
+            Some(conn) => files::confirm_delete(conn, root, sender),
+            None => {}
+        }
+    }
+
     fn select(&mut self, id: Option<String>) {
         self.selected = id.filter(|id| self.connections.iter().any(|c| &c.id == id));
+        // The sidebar goes to its group, so its row is there to see. The
+        // search has every group's.
+        if let Some(group) = self.selected_connection().map(|c| c.group.clone())
+            && group != self.settings.group
+        {
+            self.show_group(&group);
+            self.rebuild_list();
+        }
         self.refresh_details();
         // A connection with a session open here shows the session.
         let page = self
@@ -664,6 +731,7 @@ impl AppModel {
         &mut self,
         connection: Connection,
         is_new: bool,
+        password: Option<Password>,
         sender: &ComponentSender<Self>,
         root: &adw::ApplicationWindow,
     ) {
@@ -674,7 +742,8 @@ impl AppModel {
             .launch(EditorInit {
                 connection,
                 is_new,
-                groups: crate::ui::group::list(&self.connections),
+                groups: self.groups.choices(),
+                password,
             })
             .forward(sender.input_sender(), |out| match out {
                 EditorOutput::Saved {
@@ -700,7 +769,7 @@ impl AppModel {
         let saved = self
             .connections
             .iter()
-            .filter(|c| !c.ssh_tunnel && !c.gateway)
+            .filter(|c| !c.transient && !c.ssh_tunnel && !c.gateway)
             .flat_map(Connection::addresses)
             .collect();
         let named = self
@@ -733,8 +802,8 @@ impl AppModel {
             return;
         }
         self.adding = Some(found.address);
-        let conn = found.connection(self.settings.new_connection());
-        self.open_editor(conn, true, sender, root);
+        let conn = found.connection(self.new_connection());
+        self.open_editor(conn, true, None, sender, root);
     }
 
     fn tell_scan_saved(&mut self, connection: &Connection) {
@@ -750,11 +819,13 @@ impl AppModel {
     fn save_connection(
         &mut self,
         connection: Connection,
-        passwords: Vec<(Secret, crate::secrets::Password)>,
+        passwords: Vec<(Secret, Password)>,
         sender: &ComponentSender<Self>,
     ) {
         let id = connection.id.clone();
         let title = connection.title().to_owned();
+        // One Quick Connect opened is a connection like any other now.
+        self.quick.remove(&id);
         match self.connections.iter_mut().find(|c| c.id == id) {
             Some(existing) => *existing = connection,
             None => self.connections.push(connection),
@@ -778,6 +849,7 @@ impl AppModel {
             id: crate::connection::new_id(),
             name: i18n_f("{name} (Copy)", &[("name", &original.title())]),
             last_used: 0,
+            transient: false,
             // Its own copy of the image, so deleting one keeps the other's.
             picture: crate::ui::avatar::copy_picture(&original.picture).unwrap_or_default(),
             ..original.clone()
@@ -800,137 +872,6 @@ impl AppModel {
         self.rebuild_list();
     }
 
-    fn open_settings(&mut self, sender: &ComponentSender<Self>, root: &adw::ApplicationWindow) {
-        let prefs = self.prefs.get_or_insert_with(|| {
-            let prefs = Preferences::builder()
-                .transient_for(root)
-                .launch(self.settings.clone())
-                .forward(sender.input_sender(), AppMsg::Pref);
-            crate::platform::keep_windowed(prefs.widget());
-            prefs
-        });
-        crate::platform::present(prefs.widget());
-    }
-
-    fn apply_pref(&mut self, change: PrefChange) {
-        let mut redetail = false;
-        let s = &mut self.settings;
-        let relist = match change {
-            PrefChange::ColorScheme(scheme) => {
-                s.color_scheme = scheme;
-                apply_color_scheme(scheme);
-                false
-            }
-            PrefChange::Sort(order) => {
-                s.sort = order;
-                true
-            }
-            PrefChange::ShowGroups(on) => {
-                s.show_groups = on;
-                true
-            }
-            PrefChange::ShowHosts(on) => {
-                s.show_hosts = on;
-                true
-            }
-            PrefChange::ShowAvatars(on) => {
-                s.show_avatars = on;
-                true
-            }
-            PrefChange::ShowLargeAvatars(on) => {
-                s.show_large_avatars = on;
-                redetail = true;
-                false
-            }
-            PrefChange::DefaultPort(port) => {
-                s.default_port = port;
-                false
-            }
-            PrefChange::DefaultUsername(name) => {
-                s.default_username = name;
-                false
-            }
-            PrefChange::DefaultDomain(domain) => {
-                s.default_domain = domain;
-                false
-            }
-            PrefChange::DefaultScaling(scaling) => {
-                s.default_scaling = scaling;
-                false
-            }
-            PrefChange::DefaultQuality(quality) => {
-                s.default_quality = quality;
-                false
-            }
-            PrefChange::DefaultClipboard(on) => {
-                s.default_clipboard = on;
-                false
-            }
-            PrefChange::DefaultSound(on) => {
-                s.default_sound = on;
-                false
-            }
-            PrefChange::DefaultMicrophone(on) => {
-                s.default_microphone = on;
-                false
-            }
-            PrefChange::DefaultFullscreen(on) => {
-                s.default_fullscreen = on;
-                false
-            }
-            PrefChange::DefaultNewWindow(on) => {
-                s.default_new_window = on;
-                false
-            }
-            // Sessions take these when they start.
-            PrefChange::KeyboardLayout(id) => {
-                s.keyboard_layout = id;
-                false
-            }
-            PrefChange::GrabKeyboard(on) => {
-                s.grab_keyboard = on;
-                false
-            }
-            PrefChange::Reconnect(on) => {
-                s.reconnect = on;
-                false
-            }
-            PrefChange::GrabNotice(on) => {
-                s.grab_notice = on;
-                false
-            }
-            PrefChange::H264Warning(on) => {
-                s.h264_warning = on;
-                false
-            }
-            PrefChange::SizeNotice(on) => {
-                s.size_notice = on;
-                false
-            }
-            PrefChange::ClipboardNotice(on) => {
-                s.clipboard_notice = on;
-                false
-            }
-            PrefChange::Decoder(source) => {
-                s.decoder = source;
-                crate::rdp::h264::choose(source);
-                false
-            }
-        };
-        // The windows' sizes are saved by the windows as they close; keep
-        // what is on disk rather than the sizes they opened at.
-        let disk = config::load_settings();
-        s.window = disk.window;
-        s.about_height = disk.about_height;
-        config::save_settings(s);
-        if relist {
-            self.rebuild_list();
-        }
-        if redetail {
-            self.refresh_details();
-        }
-    }
-
     fn toast(&self, text: &str) {
         self.toasts.add_toast(adw::Toast::new(text));
     }
@@ -945,14 +886,6 @@ fn save_window_state(window: &adw::ApplicationWindow) {
         maximized: window.is_maximized(),
     };
     config::save_settings(&settings);
-}
-
-fn apply_color_scheme(scheme: ColorScheme) {
-    adw::StyleManager::default().set_color_scheme(match scheme {
-        ColorScheme::System => adw::ColorScheme::Default,
-        ColorScheme::Light => adw::ColorScheme::ForceLight,
-        ColorScheme::Dark => adw::ColorScheme::ForceDark,
-    });
 }
 
 fn load_css() {

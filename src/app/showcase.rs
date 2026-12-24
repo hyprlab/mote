@@ -23,7 +23,13 @@
 //!   avatar picker, captured as `<file>-popover.png`, and `scan` opens Scan
 //!   Network, which scans the network the rig's computer is on and those
 //!   of its settings; `networks:<a+b>` then shows its networks page, with
-//!   those entered, as many as there are.
+//!   those entered, as many as there are. `group:<name>` lists a group,
+//!   `group-editor` opens the dialog for a new one, or for the one named
+//!   after a colon, and `quick` opens Quick Connect, or starts a session to
+//!   the address after a colon. `emoji` opens the emoji picker from the
+//!   dialog or avatar picker that is open, and `emoji-pick` picks its first.
+//!   `let-go` gives the keyboard back, which shows a fullscreen session's
+//!   header.
 //! - `MOTE_SHOWCASE_DELAY`: seconds before the capture, 3 by default.
 
 use std::time::Duration;
@@ -78,6 +84,29 @@ impl AppModel {
                 ("scan", _) => send(AppMsg::ScanNetwork),
                 ("networks", text) => send(AppMsg::ShowcaseScanNetworks(text.to_owned())),
                 ("shortcuts", _) => send(AppMsg::Shortcuts),
+                ("group", name) => send(AppMsg::PickGroup(self.groups.key_for(name))),
+                ("group-editor", "") => send(AppMsg::NewGroup(None)),
+                ("group-editor", name) => {
+                    send(AppMsg::EditGroup(self.groups.key_for(name)));
+                }
+                ("quick", "") => send(AppMsg::QuickConnect),
+                ("quick", address) => {
+                    let connection = crate::connection::Connection {
+                        host: address.to_owned(),
+                        transient: true,
+                        ..self.new_connection()
+                    };
+                    send(AppMsg::QuickStart(
+                        Box::new(connection.normalized()),
+                        crate::secrets::Password::default(),
+                    ));
+                }
+                ("emoji", _) => {
+                    gtk::glib::timeout_add_local_once(Duration::from_secs(wait + 1), open_emoji);
+                }
+                ("emoji-pick", _) => {
+                    gtk::glib::timeout_add_local_once(Duration::from_secs(wait + 1), pick_emoji);
+                }
                 ("connect", name) => {
                     if let Some(id) = self
                         .connections
@@ -91,7 +120,8 @@ impl AppModel {
                 }
                 (
                     name @ ("detach" | "fullscreen" | "scaling" | "keys" | "screenshot"
-                    | "view-only" | "all-monitors" | "info" | "menu" | "h264-help"),
+                    | "view-only" | "let-go" | "all-monitors" | "info" | "menu"
+                    | "h264-help"),
                     argument,
                 ) => {
                     send(AppMsg::ShowcaseSession(format!("{name}:{argument}")));
@@ -136,6 +166,7 @@ impl AppModel {
             Some(("keys", name)) => SessionInput::SendKeys(name.to_owned()),
             Some(("screenshot", _)) => SessionInput::Screenshot,
             Some(("view-only", on)) => SessionInput::SetViewOnly(on != "0"),
+            Some(("let-go", _)) => SessionInput::LetGo,
             Some(("all-monitors", _)) => SessionInput::AllMonitors,
             Some(("info", _)) => SessionInput::ShowInfo,
             Some(("menu", _)) => SessionInput::OpenMenu,
@@ -238,6 +269,29 @@ fn descendants(root: &gtk::Widget) -> Vec<gtk::Widget> {
         all.push(widget);
     }
     all
+}
+
+/// Every widget of the open windows with the CSS class `class`.
+fn with_class(class: &str) -> Vec<gtk::Widget> {
+    gtk::Window::list_toplevels()
+        .iter()
+        .flat_map(descendants)
+        .filter(|w| w.has_css_class(class))
+        .collect()
+}
+
+/// Press the button that opens the emoji picker.
+fn open_emoji() {
+    if let Some(button) = with_class("choose-emoji").first() {
+        button.activate();
+    }
+}
+
+/// Pick the first emoji the open picker shows.
+fn pick_emoji() {
+    if let Some(grid) = with_class("emoji-grid").first() {
+        grid.emit_by_name::<()>("activate", &[&0u32]);
+    }
 }
 
 /// Pop open the avatar picker of the editor that is open.

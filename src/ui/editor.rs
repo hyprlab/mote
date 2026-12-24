@@ -22,8 +22,10 @@ use addresses::{moved, other_addresses, other_row};
 pub(crate) struct EditorInit {
     pub(crate) connection: Connection,
     pub(crate) is_new: bool,
-    /// The groups in use, to choose from.
-    pub(crate) groups: Vec<String>,
+    /// Each group's key and what it is called, to choose from.
+    pub(crate) groups: Vec<(String, String)>,
+    /// A password to start with, to be saved unless it is changed.
+    pub(crate) password: Option<Password>,
 }
 
 pub(crate) struct Editor {
@@ -457,11 +459,19 @@ impl Component for Editor {
             }
         }
 
+        let mut edited = Vec::new();
+        if let Some(password) = init.password.filter(|p| !p.is_empty()) {
+            filling.set(true);
+            rows.password.set_text(&password);
+            filling.set(false);
+            edited.push(Secret::Account);
+        }
+
         let mut model = Editor {
             valid: false,
             base: init.connection,
             rows,
-            edited: Vec::new(),
+            edited,
             filling,
             choice,
             saved: false,
@@ -592,16 +602,7 @@ impl Component for Editor {
                     ..self.base.clone()
                 }
                 .normalized();
-                // Only the image kept stays: the others tried meanwhile go,
-                // and so does the one it replaced.
-                let choice = self.choice.borrow();
-                for name in choice.imported.iter().filter(|n| **n != choice.picture) {
-                    avatar::delete_picture(name);
-                }
-                if self.base.picture != choice.picture {
-                    avatar::delete_picture(&self.base.picture);
-                }
-                drop(choice);
+                self.choice.borrow().settle(&self.base.picture);
                 self.saved = true;
                 let passwords = self
                     .edited
@@ -620,9 +621,7 @@ impl Component for Editor {
     /// Closed without saving: the images tried meanwhile go.
     fn shutdown(&mut self, _: &mut Self::Widgets, _: relm4::Sender<Self::Output>) {
         if !self.saved {
-            for name in &self.choice.borrow().imported {
-                avatar::delete_picture(name);
-            }
+            self.choice.borrow().abandon();
         }
     }
 
@@ -698,7 +697,7 @@ impl Editor {
     }
 }
 
-fn selected_kind(row: &adw::ComboRow) -> Kind {
+pub(super) fn selected_kind(row: &adw::ComboRow) -> Kind {
     Kind::ALL
         .get(row.selected() as usize)
         .copied()

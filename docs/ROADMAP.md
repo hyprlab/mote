@@ -135,6 +135,20 @@ relm4 on GTK 4 and libadwaita, gettext for translations, tracing for logs.
 - The connection list: search, groups, last-used order, and a search field
   that takes `host[:port]`: Enter on an address nothing matches starts a new
   connection to it. Connecting straight from it comes with section 3.
+- Groups in a rail beside the list, inside the sidebar so that both collapse
+  together. The list shows the group chosen there, and a search covers them
+  all under group headings. A new install starts with one group, Default,
+  which can be renamed and not deleted. A connection keeps its group by name
+  in `connections.toml`; the order, the colors and the emoji are in
+  `groups.toml`. Deleting a group moves its connections to the default one,
+  with Undo.
+- Quick Connect, on Ctrl+K and at the head of the rail: a session to an
+  address without a saved connection. It is listed while its session is open,
+  is never written to disk, and keeps its password in memory alone. Save
+  Connection on its row opens the editor on it.
+- An emoji as a connection's avatar or a group's. The picker is built when it
+  is opened and freed when it closes, the emoji font with it, and the one
+  picked is kept as an image, so that showing it never loads the font.
 - The connection editor, as a libadwaita dialog with preferences pages, and
   Delete beside Save for a connection already saved.
 - Other addresses of the same computer on a connection, such as its local
@@ -502,6 +516,10 @@ Built, in the session menu and the editor:
   opening fullscreen waits for the window to be so before it asks for the
   desktop's size, so Fit and Actual Size get the screen's. Remmina's
   fullscreen `viewmode` and the `.rdp` file's `screen mode id` come across.
+- Header Pushes the Desktop Down, in Settings: in fullscreen the header moves
+  the desktop down instead of covering its top edge. The desktop keeps its
+  size, so nothing is scaled and the server isn't asked for a new one; its
+  bottom edge is out of sight meanwhile.
 - Take Screenshot saves the desktop, at its full size, as a PNG in the
   Screenshots folder of Pictures, where GNOME's own go, named for the
   connection and the time.

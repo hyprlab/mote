@@ -29,12 +29,14 @@ impl AppModel {
                 .launch(SessionInit {
                     connection,
                     grab: self.settings.grab_keyboard,
+                    header_pushes: self.settings.header_pushes,
                     reconnect: self.settings.reconnect,
                     keyboard_layout: self.settings.keyboard_layout,
                     grab_notice: self.settings.grab_notice,
                     h264_warning: self.settings.h264_warning,
                     size_notice: self.settings.size_notice,
                     clipboard_notice: self.settings.clipboard_notice,
+                    password: self.quick.get(id).cloned(),
                 })
                 .forward(sender.input_sender(), AppMsg::Session);
             let new_window = connection_new_window(&self.connections, id);
@@ -123,6 +125,7 @@ impl AppModel {
             Some(window) => window.destroy(),
             None => self.panes.remove(session.widget()),
         }
+        self.drop_quick(id);
         self.rebuild_list();
         if self.selected.as_deref() == Some(id) {
             self.select(Some(id.to_owned()));
@@ -208,6 +211,11 @@ impl AppModel {
         };
         connection.username = username;
         connection.domain = domain;
+        if connection.transient {
+            // Kept here, for the connection to be saved with.
+            self.quick.insert(id.to_owned(), password);
+            return;
+        }
         let title = connection.title().to_owned();
         config::save_connections(&self.connections);
         let saved = id.to_owned();

@@ -1,8 +1,10 @@
 //! A connection's picture: a robot from DiceBear's Pixelbot (CC0), the one
-//! its id picks or one chosen in the editor, or an image the user chose,
-//! cut to a square with rounded corners. Robots are drawn rather than kept as images: a grid of
-//! rounded squares, sharp at any size and scale, and nothing held in memory
-//! per connection.
+//! its id picks or one chosen in the editor, an emoji, or an image the user
+//! chose, cut to a square with rounded corners. Robots are drawn rather than
+//! kept as images: a grid of rounded squares, sharp at any size and scale,
+//! and nothing held in memory per connection. An emoji is kept as an image,
+//! as drawn once when it was picked, so the emoji font is never needed to
+//! show it.
 
 mod picker;
 #[rustfmt::skip]
@@ -71,6 +73,11 @@ impl Robot {
         }
     }
 
+    /// The color behind it.
+    fn background(self) -> gdk::RGBA {
+        color(pixelbot::BACKGROUNDS[usize::from(self.background)], 1.0)
+    }
+
     /// The robot as a render node, `size` pixels to a side.
     fn node(self, size: f32) -> Option<gsk::RenderNode> {
         let scale = size / 100.0;
@@ -87,7 +94,7 @@ impl Robot {
         };
         let snapshot = gtk::Snapshot::new();
         snapshot.append_color(
-            &color(pixelbot::BACKGROUNDS[usize::from(self.background)], 1.0),
+            &self.background(),
             &graphene::Rect::new(0.0, 0.0, size, size),
         );
         // Every cell, dim; then the eyes and mouth, lit, over them.
@@ -285,7 +292,7 @@ thread_local! {
     static PICTURES: RefCell<HashMap<String, gdk::Texture>> = RefCell::new(HashMap::new());
 }
 
-fn load_picture(name: &str) -> Option<gdk::Texture> {
+pub(crate) fn load_picture(name: &str) -> Option<gdk::Texture> {
     if let Some(texture) = PICTURES.with(|p| p.borrow().get(name).cloned()) {
         return Some(texture);
     }
@@ -312,16 +319,35 @@ pub(crate) async fn import_picture(source: PathBuf) -> Result<String, String> {
     gio::spawn_blocking(move || {
         let texture = gdk::Texture::from_filename(&source).map_err(|e| e.message().to_owned())?;
         let square = crop_square(&texture, PICTURE_SIZE);
-        let dir = pictures_dir();
-        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-        let name = format!("{}.png", glib::uuid_string_random());
-        square
-            .save_to_png(dir.join(&name))
-            .map_err(|e| e.to_string())?;
-        Ok(name)
+        keep(&square)
     })
     .await
     .map_err(|_| "the picture couldn't be read".to_owned())?
+}
+
+/// Write an image among those kept, and return its name there.
+fn keep(texture: &gdk::Texture) -> Result<String, String> {
+    let dir = pictures_dir();
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let name = format!("{}.png", glib::uuid_string_random());
+    texture
+        .save_to_png(dir.join(&name))
+        .map_err(|e| e.to_string())?;
+    Ok(name)
+}
+
+/// Keep `emoji` as an image, over `background` or on its own, and return
+/// its name. `widget` is one on screen, whose fonts draw it.
+pub(crate) fn keep_emoji(
+    widget: &impl IsA<gtk::Widget>,
+    emoji: &str,
+    background: Option<gdk::RGBA>,
+) -> Result<String, String> {
+    // On its own it is as large as it goes; whatever shows it leaves room.
+    let fill = if background.is_some() { 0.6 } else { 0.8 };
+    let texture = super::emoji::draw(widget, emoji, PICTURE_SIZE as i32, fill, background)
+        .ok_or("the emoji couldn't be drawn")?;
+    keep(&texture)
 }
 
 /// A copy of a kept image under a new name, for a duplicated connection.

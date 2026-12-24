@@ -6,6 +6,7 @@ the app.
 | Connections | |
 | --- | --- |
 | <kbd>Ctrl</kbd>+<kbd>N</kbd> | New connection |
+| <kbd>Ctrl</kbd>+<kbd>K</kbd> | Quick Connect |
 | <kbd>Ctrl</kbd>+<kbd>Enter</kbd> | Connect to the selected connection |
 | <kbd>Ctrl</kbd>+<kbd>E</kbd> | Edit the selected connection |
 | <kbd>Ctrl</kbd>+<kbd>F</kbd> | Search |

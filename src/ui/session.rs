@@ -15,6 +15,7 @@ mod info;
 pub(crate) mod keyboard;
 mod monitors;
 mod pages;
+mod pushed;
 mod resize_help;
 
 pub(crate) use clipboard::fetched_files;
@@ -39,6 +40,8 @@ use display::Display;
 pub(crate) struct SessionInit {
     pub(crate) connection: Connection,
     pub(crate) grab: bool,
+    /// Fullscreen, the header moves the desktop down rather than cover it.
+    pub(crate) header_pushes: bool,
     pub(crate) reconnect: bool,
     /// 0 follows this computer's layout.
     pub(crate) keyboard_layout: u32,
@@ -50,6 +53,9 @@ pub(crate) struct SessionInit {
     pub(crate) size_notice: bool,
     /// Say, the first time, that the server can read the clipboard.
     pub(crate) clipboard_notice: bool,
+    /// Quick Connect's password, empty for none typed. With it, the
+    /// keyring isn't asked: it knows nothing of the connection.
+    pub(crate) password: Option<Password>,
 }
 
 pub(crate) struct Session {
@@ -88,6 +94,10 @@ pub(crate) struct Session {
     /// Fullscreen, the header was shown for the keyboard: it stays until
     /// the desktop has the keyboard again.
     pinned: Rc<Cell<bool>>,
+    /// Fullscreen, the header moves the desktop down rather than cover it.
+    header_pushes: bool,
+    /// The desktop's page, which keeps its size as the header moves it.
+    pushed: pushed::Pushed,
     /// The window whose fullscreen state is followed.
     watched: Option<gtk::Window>,
     /// The connection opens fullscreen and its page doesn't fill the
@@ -167,6 +177,8 @@ pub(crate) enum SessionInput {
     FullscreenWaited,
     SetScaling(Scaling),
     SetGrab(bool),
+    /// Whether the header moves the desktop down, from Settings.
+    SetHeaderPushes(bool),
     SetViewOnly(bool),
     /// Right Ctrl gave the keyboard back: to the session's menu button.
     LetGo,
@@ -345,7 +357,7 @@ impl Component for Session {
                     add_named: (connecting, Some("connecting")),
                     // Scrolls only at Actual Size, when the desktop is larger
                     // than the window.
-                    add_named: (&gtk::ScrolledWindow::builder().child(display).build(), Some("desktop")),
+                    add_named: (pushed, Some("desktop")),
                     add_named: (ended, Some("ended")),
                     #[watch]
                     set_visible_child_name: model.page.name(),
@@ -381,6 +393,8 @@ impl Component for Session {
             detached: false,
             fullscreen: Rc::new(Cell::new(false)),
             pinned: Rc::new(Cell::new(false)),
+            header_pushes: init.header_pushes,
+            pushed: pushed::Pushed::default(),
             watched: None,
             fullscreen_pending: connection.fullscreen,
             scaling: connection.scaling,
@@ -466,6 +480,8 @@ impl Component for Session {
             &model.connecting.clone(),
         );
         let sign_in_page = &model.sign_in.page.clone();
+        let pushed = &model.pushed.clone();
+        pushed.set_child(&gtk::ScrolledWindow::builder().child(display).build());
         let widgets = view_output!();
         // The desktop takes the keyboard as soon as it shows: asked for
         // while its page is still hidden, GTK ignores the request.
@@ -477,7 +493,12 @@ impl Component for Session {
         });
 
         let id = model.connection.id.clone();
+        let typed = init.password;
         sender.oneshot_command(async move {
+            if let Some(password) = typed {
+                let password = Some(password).filter(|p| !p.is_empty());
+                return SessionCmd::Passwords(Ok([password, None, None]));
+            }
             let mut saved = [None, None, None];
             for (slot, kind) in saved.iter_mut().zip(Secret::ALL) {
                 match secrets::password(id.clone(), kind).await {
@@ -585,6 +606,10 @@ impl Component for Session {
                 for display in self.spread.iter().flat_map(|s| s.displays()) {
                     display.set_grab(grab);
                 }
+            }
+            SessionInput::SetHeaderPushes(on) => {
+                self.header_pushes = on;
+                self.place_header(root);
             }
             SessionInput::AllMonitors => self.spread_out(&sender, root),
             SessionInput::LetGo => {
@@ -697,9 +722,7 @@ impl Component for Session {
                     self.gather(&sender);
                 }
                 root.set_reveal_top_bars(!fullscreen);
-                // Shown at the top edge, the header covers the desktop
-                // rather than pushing it down.
-                root.set_extend_content_to_top_edge(fullscreen);
+                self.place_header(root);
                 root.set_top_bar_style(if fullscreen {
                     adw::ToolbarStyle::Raised
                 } else {
@@ -796,6 +819,14 @@ impl Session {
         self.watched = Some(window);
     }
 
+    /// Shown at the top edge in fullscreen, the header covers the desktop,
+    /// or moves it down as it is, whichever Settings says.
+    fn place_header(&self, root: &adw::ToolbarView) {
+        let fullscreen = self.fullscreen.get();
+        root.set_extend_content_to_top_edge(fullscreen && !self.header_pushes);
+        self.pushed.set_keep(fullscreen && self.header_pushes);
+    }
+
     fn leave_fullscreen(&self, root: &adw::ToolbarView) {
         if self.fullscreen.get()
             && let Some(window) = window_of(root)
@@ -829,7 +860,12 @@ impl Session {
                 (window.width(), window.height() - 46)
             }
             (0, _) => return None,
-            (w, _) => (w, self.stack.height()),
+            (w, _) => (
+                w,
+                self.pushed
+                    .full_height()
+                    .unwrap_or_else(|| self.stack.height()),
+            ),
         };
         let device = display::device_scale(&self.stack);
         let pixels = |logical: i32| (f64::from(logical) * device).round() as i32;

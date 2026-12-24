@@ -124,10 +124,12 @@ impl AppModel {
     }
 
     fn finish_import(&mut self, mut found: Vec<Connection>) {
-        // Into the groups already here when only the case differs.
-        let groups = crate::ui::group::list(&self.connections);
+        // Those that name no group go to the one on screen; the others make
+        // theirs when the list is rebuilt.
         for conn in &mut found {
-            conn.group = crate::ui::group::canonical(&conn.group, &groups);
+            if conn.group.trim().is_empty() {
+                conn.group = self.settings.group.clone();
+            }
         }
         let last = found.last().map(|c| c.id.clone());
         let added = import::merge(&mut self.connections, found);
@@ -142,10 +144,10 @@ impl AppModel {
             added as u32,
             &[("n", &added)],
         ));
+        self.rebuild_list();
         if added == 1 {
             self.select(last);
         }
-        self.rebuild_list();
     }
 
     pub(super) fn export(&self, id: &str, path: &Path) {

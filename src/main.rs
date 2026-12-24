@@ -7,6 +7,7 @@
 mod app;
 mod config;
 mod connection;
+mod groups;
 mod i18n;
 mod import;
 #[cfg(target_os = "macos")]

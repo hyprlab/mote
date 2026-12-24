@@ -14,6 +14,7 @@ use crate::ui::preferences::PrefChange;
 /// `<Control>` is Command on macOS: see `platform::accel`.
 const ACTIONS: &[(&str, &[&str])] = &[
     ("new-connection", &["<Control>n"]),
+    ("quick-connect", &["<Control>k"]),
     ("import-rdp", &["<Control>o"]),
     ("import-remmina", &[]),
     ("scan-network", &[]),
@@ -31,6 +32,7 @@ const ACTIONS: &[(&str, &[&str])] = &[
 fn message(action: &str) -> AppMsg {
     match action {
         "new-connection" => AppMsg::NewConnection(None),
+        "quick-connect" => AppMsg::QuickConnect,
         "import-rdp" => AppMsg::ImportRdp,
         "import-remmina" => AppMsg::ImportRemmina,
         "scan-network" => AppMsg::ScanNetwork,
@@ -73,7 +75,8 @@ pub(super) fn install(
             add(accel, &format!("win.{name}"));
         }
     }
-    // A sidebar row's buttons and menu, which name their connection.
+    // A sidebar row's buttons and menu, which name their connection, and a
+    // group's menu, which names its group.
     for (name, message) in [
         ("connect-to", AppMsg::Connect as fn(String) -> AppMsg),
         ("disconnect-from", AppMsg::CloseSession),
@@ -81,12 +84,11 @@ pub(super) fn install(
         ("duplicate-connection", AppMsg::Duplicate),
         ("export-connection", AppMsg::Export),
         ("delete-connection", AppMsg::ConfirmDelete),
-        ("new-group", AppMsg::NewGroup),
-        ("rename-group", AppMsg::RenameGroup),
-        ("ungroup", |old| AppMsg::Regroup {
-            old,
-            new: String::new(),
-        }),
+        ("new-group", |id| AppMsg::NewGroup(Some(id))),
+        ("edit-group", AppMsg::EditGroup),
+        ("delete-group", AppMsg::DeleteGroup),
+        ("group-up", |key| AppMsg::NudgeGroup { key, down: false }),
+        ("group-down", |key| AppMsg::NudgeGroup { key, down: true }),
     ] {
         let input = sender.input_sender().clone();
         let action = gio::ActionEntry::builder(name)
@@ -263,6 +265,7 @@ pub(super) fn present_shortcuts(parent: &adw::ApplicationWindow) {
             i18n("Connections"),
             vec![
                 (i18n("New Connection"), "<Control>n"),
+                (i18n("Quick Connect"), "<Control>k"),
                 (i18n("Connect"), "<Control>Return"),
                 (i18n("Edit Connection"), "<Control>e"),
                 (i18n("Search"), "<Control>f"),

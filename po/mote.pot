@@ -117,6 +117,9 @@ msgstr ""
 msgid "New Connection"
 msgstr ""
 
+msgid "Quick Connect"
+msgstr ""
+
 msgid "Connect"
 msgstr ""
 
@@ -212,25 +215,34 @@ msgstr[1] ""
 msgid "{file} could not be saved"
 msgstr ""
 
-msgid "New Group"
-msgstr ""
-
-msgid "Add"
-msgstr ""
-
-msgid "Rename Group"
-msgstr ""
-
-msgid "Rename"
+msgid "Default"
 msgstr ""
 
 msgid "Check for Updates…"
 msgstr ""
 
+msgid "{name}, connected"
+msgstr ""
+
+msgid "New Group"
+msgstr ""
+
+msgid "Edit Group…"
+msgstr ""
+
+msgid "Move Up"
+msgstr ""
+
+msgid "Move Down"
+msgstr ""
+
+msgid "Delete Group"
+msgstr ""
+
 msgid "Disconnect"
 msgstr ""
 
-msgid "No Group"
+msgid "Save Connection…"
 msgstr ""
 
 msgid "New Group…"
@@ -239,10 +251,7 @@ msgstr ""
 msgid "Move to Group"
 msgstr ""
 
-msgid "Rename Group…"
-msgstr ""
-
-msgid "Ungroup"
+msgid "No Connections"
 msgstr ""
 
 msgid "Press Enter to add {address}"
@@ -264,9 +273,6 @@ msgid "Search or Enter an Address"
 msgstr ""
 
 msgid "Toggle Sidebar"
-msgstr ""
-
-msgid "No Connections"
 msgstr ""
 
 msgid "Add a connection, or import one from an .rdp file or from Remmina."
@@ -299,6 +305,9 @@ msgstr ""
 msgid "Choose Image…"
 msgstr ""
 
+msgid "Choose Emoji…"
+msgstr ""
+
 msgid "Images"
 msgstr ""
 
@@ -315,6 +324,9 @@ msgid "Remove"
 msgstr ""
 
 msgid "Remove Address"
+msgstr ""
+
+msgid "Add"
 msgstr ""
 
 msgid "Save"
@@ -476,7 +488,34 @@ msgstr ""
 msgid "Only xrdp opens a shared folder"
 msgstr ""
 
-msgid "None"
+msgid "Smileys"
+msgstr ""
+
+msgid "People"
+msgstr ""
+
+msgid "Animals and Nature"
+msgstr ""
+
+msgid "Food and Drink"
+msgstr ""
+
+msgid "Travel and Places"
+msgstr ""
+
+msgid "Activities"
+msgstr ""
+
+msgid "Objects"
+msgstr ""
+
+msgid "Symbols"
+msgstr ""
+
+msgid "Flags"
+msgstr ""
+
+msgid "Choose Emoji"
 msgstr ""
 
 msgid "Keyboard"
@@ -495,6 +534,15 @@ msgid "Right Command lets go of the keyboard"
 msgstr ""
 
 msgid "Right Ctrl lets go of the keyboard"
+msgstr ""
+
+msgid "Fullscreen"
+msgstr ""
+
+msgid "Header Pushes the Desktop Down"
+msgstr ""
+
+msgid "The desktop’s bottom edge is out of sight while the header shows"
 msgstr ""
 
 msgid "Reconnect Automatically"
@@ -540,9 +588,6 @@ msgid "Show Large Account Avatars"
 msgstr ""
 
 msgid "Still shown when editing a connection"
-msgstr ""
-
-msgid "Show Groups"
 msgstr ""
 
 msgid "Show Addresses"
@@ -915,6 +960,9 @@ msgstr ""
 msgid "Password only"
 msgstr ""
 
+msgid "None"
+msgstr ""
+
 msgid "Desktop Size"
 msgstr ""
 
@@ -1122,9 +1170,6 @@ msgstr ""
 msgid "Leave Fullscreen"
 msgstr ""
 
-msgid "Fullscreen"
-msgstr ""
-
 msgid "Desktop of {name}"
 msgstr ""
 
@@ -1146,6 +1191,51 @@ msgid "Show"
 msgstr ""
 
 msgid "The screenshot could not be saved"
+msgstr ""
+
+msgid "{name} deleted"
+msgstr ""
+
+msgid "Undo"
+msgstr ""
+
+msgid "Edit Group"
+msgstr ""
+
+msgid "Blue"
+msgstr ""
+
+msgid "Teal"
+msgstr ""
+
+msgid "Green"
+msgstr ""
+
+msgid "Yellow"
+msgstr ""
+
+msgid "Orange"
+msgstr ""
+
+msgid "Red"
+msgstr ""
+
+msgid "Pink"
+msgstr ""
+
+msgid "Purple"
+msgstr ""
+
+msgid "Slate"
+msgstr ""
+
+msgid "Brown"
+msgstr ""
+
+msgid "Emoji"
+msgstr ""
+
+msgid "Remove Emoji"
 msgstr ""
 
 msgid "Scan Again"

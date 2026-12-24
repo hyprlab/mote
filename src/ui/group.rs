@@ -1,62 +1,29 @@
-//! Groups: the names connections are listed under. A group exists while a
-//! connection is in it. Names are picked from those already in use, so a
-//! group is never split by a typing slip, and a name typed for a new one
-//! that differs from an existing one only in case is that one.
+//! Choosing a connection's group, and the dialogs that name one. Names are
+//! picked from the groups there are, so a group is never split by a typing
+//! slip, and a name typed for a new one that differs from an existing one
+//! only in case is that one.
+
+pub(crate) mod circle;
+pub(crate) mod editor;
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use adw::prelude::*;
 
-use crate::connection::Connection;
 use crate::i18n::i18n;
 
-/// The groups in use, each once, in the sidebar's order.
-pub(crate) fn list(connections: &[Connection]) -> Vec<String> {
-    let mut names: Vec<String> = Vec::new();
-    for conn in connections {
-        let name = conn.group.trim();
-        if !name.is_empty()
-            && !names
-                .iter()
-                .any(|n| n.to_lowercase() == name.to_lowercase())
-        {
-            names.push(name.to_owned());
-        }
-    }
-    names.sort_by_key(|n| n.to_lowercase());
-    names
-}
-
-/// `name` as stored: trimmed, and spelled as the group in `groups` it
-/// matches regardless of case.
-pub(crate) fn canonical(name: &str, groups: &[String]) -> String {
-    let name = name.trim();
-    groups
-        .iter()
-        .find(|g| g.to_lowercase() == name.to_lowercase())
-        .cloned()
-        .unwrap_or_else(|| name.to_owned())
-}
-
-/// Ask for a group's name, then call `done` with it, or with `None` if the
-/// dialog was cancelled.
-pub(crate) fn ask_name(
-    parent: &impl IsA<gtk::Widget>,
-    title: &str,
-    confirm: &str,
-    initial: &str,
-    done: impl Fn(Option<String>) + 'static,
-) {
-    let dialog = adw::AlertDialog::new(Some(title), None);
+/// Ask for a new group's name, then call `done` with it, or with `None` if
+/// the dialog was cancelled.
+fn ask_name(parent: &impl IsA<gtk::Widget>, done: impl Fn(Option<String>) + 'static) {
+    let dialog = adw::AlertDialog::new(Some(&i18n("New Group")), None);
     let entry = gtk::Entry::new();
-    entry.set_text(initial);
     // Enter answers with the default response, while it is enabled.
     entry.set_activates_default(true);
     entry.set_placeholder_text(Some(&i18n("Name")));
     entry.update_property(&[gtk::accessible::Property::Label(&i18n("Name"))]);
     dialog.set_extra_child(Some(&entry));
-    dialog.add_responses(&[("cancel", &i18n("Cancel")), ("ok", confirm)]);
+    dialog.add_responses(&[("cancel", &i18n("Cancel")), ("ok", &i18n("Add"))]);
     dialog.set_response_appearance("ok", adw::ResponseAppearance::Suggested);
     dialog.set_default_response(Some("ok"));
     dialog.set_close_response("cancel");
@@ -72,12 +39,14 @@ pub(crate) fn ask_name(
     dialog.present(Some(parent));
 }
 
-/// The editor's Group row: None, the groups in use, and New Group…, which
-/// asks for a name.
+/// The editor's Group row: the groups there are, in the rail's order, and
+/// New Group…, which asks for a name. A new one is made when the connection
+/// is saved in it.
 #[derive(Clone)]
 pub(crate) struct GroupRow {
     pub(crate) row: adw::ComboRow,
-    names: Rc<RefCell<Vec<String>>>,
+    /// Each group's key and what it is called.
+    groups: Rc<RefCell<Vec<(String, String)>>>,
     /// The choice before New Group…, to go back to if it is cancelled.
     before: Rc<Cell<u32>>,
     /// Set while the row's choices are replaced, which changes its selection.
@@ -85,42 +54,41 @@ pub(crate) struct GroupRow {
 }
 
 impl GroupRow {
-    pub(crate) fn new(current: &str, groups: Vec<String>) -> Self {
+    pub(crate) fn new(current: &str, groups: Vec<(String, String)>) -> Self {
         let row = adw::ComboRow::new();
         row.set_title(&i18n("Group"));
         let this = Self {
             row,
-            names: Rc::new(RefCell::new(groups)),
+            groups: Rc::new(RefCell::new(groups)),
             before: Rc::new(Cell::new(0)),
             quiet: Rc::new(Cell::new(false)),
         };
-        let current = canonical(current, &this.names.borrow());
-        if !current.is_empty() && !this.names.borrow().contains(&current) {
-            this.names.borrow_mut().push(current.clone());
-        }
-        this.fill(&current);
+        this.fill(current);
         let this2 = this.clone();
         this.row.connect_selected_notify(move |_| this2.picked());
         this
     }
 
-    /// The chosen group, empty for none.
+    /// The chosen group's key.
     pub(crate) fn group(&self) -> String {
-        match self.row.selected() as usize {
-            0 => String::new(),
-            i => self.names.borrow().get(i - 1).cloned().unwrap_or_default(),
-        }
+        self.groups
+            .borrow()
+            .get(self.row.selected() as usize)
+            .map(|(key, _)| key.clone())
+            .unwrap_or_default()
     }
 
-    /// Offer the names, sorted, and choose `chosen`.
+    /// Offer the groups, and choose the one at `chosen`.
     fn fill(&self, chosen: &str) {
-        self.names.borrow_mut().sort_by_key(|n| n.to_lowercase());
-        let names = self.names.borrow();
-        let mut labels = vec![i18n("None")];
-        labels.extend(names.iter().cloned());
-        labels.push(i18n("New Group…"));
-        let labels: Vec<&str> = labels.iter().map(String::as_str).collect();
-        let at = names.iter().position(|n| n == chosen).map_or(0, |i| i + 1) as u32;
+        let groups = self.groups.borrow();
+        let new = i18n("New Group…");
+        let labels: Vec<&str> = groups
+            .iter()
+            .map(|(_, title)| title.as_str())
+            .chain([new.as_str()])
+            .collect();
+        let at = groups.iter().position(|(key, _)| key == chosen);
+        let at = at.unwrap_or(0) as u32;
         self.quiet.set(true);
         self.row.set_model(Some(&gtk::StringList::new(&labels)));
         self.row.set_selected(at);
@@ -128,52 +96,38 @@ impl GroupRow {
         self.before.set(at);
     }
 
+    /// The group called `name`, added if there is none.
+    fn named(&self, name: &str) -> String {
+        let mut groups = self.groups.borrow_mut();
+        let typed = name.trim().to_lowercase();
+        if let Some((key, _)) = groups.iter().find(|(_, t)| t.to_lowercase() == typed) {
+            return key.clone();
+        }
+        let name = name.trim().to_owned();
+        groups.push((name.clone(), name.clone()));
+        name
+    }
+
     fn picked(&self) {
         if self.quiet.get() {
             return;
         }
         let selected = self.row.selected();
-        if (selected as usize) <= self.names.borrow().len() {
+        if (selected as usize) < self.groups.borrow().len() {
             self.before.set(selected);
             return;
         }
         let this = self.clone();
-        ask_name(
-            &self.row,
-            &i18n("New Group"),
-            &i18n("Add"),
-            "",
-            move |name| match name {
-                Some(name) => {
-                    let name = canonical(&name, &this.names.borrow());
-                    if !this.names.borrow().contains(&name) {
-                        this.names.borrow_mut().push(name.clone());
-                    }
-                    this.fill(&name);
-                }
-                None => {
-                    this.quiet.set(true);
-                    this.row.set_selected(this.before.get());
-                    this.quiet.set(false);
-                }
-            },
-        );
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn groups_are_listed_once_and_matched_regardless_of_case() {
-        let conn = |group: &str| Connection {
-            group: group.into(),
-            ..Connection::default()
-        };
-        let groups = list(&[conn("Lab"), conn("home"), conn("lab "), conn("")]);
-        assert_eq!(groups, ["home", "Lab"]);
-        assert_eq!(canonical(" LAB", &groups), "Lab");
-        assert_eq!(canonical("Office", &groups), "Office");
+        ask_name(&self.row, move |name| match name {
+            Some(name) => {
+                let key = this.named(&name);
+                this.fill(&key);
+            }
+            None => {
+                this.quiet.set(true);
+                this.row.set_selected(this.before.get());
+                this.quiet.set(false);
+            }
+        });
     }
 }

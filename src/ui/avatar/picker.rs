@@ -1,5 +1,6 @@
 //! The editor's picture: the connection's avatar, with a button that offers
-//! other robots, more of them on request, and an image of the user's own.
+//! other robots, more of them on request, an emoji, and an image of the
+//! user's own.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -7,20 +8,47 @@ use std::rc::Rc;
 use adw::prelude::*;
 use gtk::{gio, glib};
 
-use super::{Avatar, import_picture};
+use super::{Avatar, Robot, import_picture, keep_emoji};
 use crate::i18n::{i18n, i18n_f};
 
 /// How many robots the popover offers at a time.
 const OFFERED: usize = 12;
 
 /// What the editor holds while it is open: the robot's seed (empty for the
-/// one the connection's id picks) and the image's name (empty for none),
+/// one the connection's id picks) and the image's name (empty for none, and
+/// an emoji is one too),
 /// with the images copied in meanwhile, to forget those not kept.
 #[derive(Default)]
 pub(crate) struct Choice {
     pub(crate) robot: String,
     pub(crate) picture: String,
     pub(crate) imported: Vec<String>,
+}
+
+impl Choice {
+    /// Show the image just kept as `name`.
+    pub(crate) fn take_picture(&mut self, name: String) {
+        self.imported.push(name.clone());
+        self.picture = name;
+    }
+
+    /// Keep only the image chosen: the others tried meanwhile go, and so
+    /// does `before`, the one it replaced.
+    pub(crate) fn settle(&self, before: &str) {
+        for name in self.imported.iter().filter(|n| **n != self.picture) {
+            super::delete_picture(name);
+        }
+        if before != self.picture {
+            super::delete_picture(before);
+        }
+    }
+
+    /// Closed without saving: the images tried meanwhile go.
+    pub(crate) fn abandon(&self) {
+        for name in &self.imported {
+            super::delete_picture(name);
+        }
+    }
 }
 
 /// The avatar, large, with a button at its corner to change it. `id` is
@@ -56,7 +84,9 @@ pub(crate) fn picker(id: &str, choice: &Rc<RefCell<Choice>>) -> gtk::Widget {
         .valign(gtk::Align::End)
         .css_classes(["circular", "avatar-edit"])
         .build();
-    button.update_property(&[gtk::accessible::Property::Label(&i18n("Change Account Avatar"))]);
+    button.update_property(&[gtk::accessible::Property::Label(&i18n(
+        "Change Account Avatar",
+    ))]);
 
     let offer = {
         let (robots, choice, show, button, id) = (
@@ -115,8 +145,40 @@ pub(crate) fn picker(id: &str, choice: &Rc<RefCell<Choice>>) -> gtk::Widget {
             choose_image(widget, choice.clone(), show.clone());
         }
     });
+    let emoji = gtk::Button::with_label(&i18n("Choose Emoji…"));
+    emoji.add_css_class("choose-emoji");
+    emoji.set_hexpand(true);
+    emoji.connect_clicked({
+        let (choice, show, button, id) =
+            (choice.clone(), show.clone(), button.clone(), id.to_owned());
+        move |_| {
+            button.popdown();
+            let (choice, show, id) = (choice.clone(), show.clone(), id.clone());
+            // On the button in the dialog, not the one in the popover,
+            // which has just closed.
+            crate::ui::emoji::pick(&button, move |dialog, emoji| {
+                // On the color of the robot it stands in for.
+                let robot = {
+                    let choice = choice.borrow();
+                    Robot::from_seed(if choice.robot.is_empty() {
+                        &id
+                    } else {
+                        &choice.robot
+                    })
+                };
+                match keep_emoji(dialog, emoji, Some(robot.background())) {
+                    Ok(name) => {
+                        choice.borrow_mut().take_picture(name);
+                        show();
+                    }
+                    Err(e) => tracing::warn!("keeping the chosen emoji: {e}"),
+                }
+            });
+        }
+    });
     let actions = gtk::Box::new(gtk::Orientation::Horizontal, 6);
     actions.append(&image);
+    actions.append(&emoji);
     actions.append(&more);
 
     let content = gtk::Box::new(gtk::Orientation::Vertical, 12);
@@ -158,11 +220,7 @@ fn choose_image(widget: &gtk::Button, choice: Rc<RefCell<Choice>>, show: Rc<dyn 
         glib::spawn_future_local(async move {
             match import_picture(path).await {
                 Ok(name) => {
-                    {
-                        let mut choice = choice.borrow_mut();
-                        choice.imported.push(name.clone());
-                        choice.picture = name;
-                    }
+                    choice.borrow_mut().take_picture(name);
                     show();
                 }
                 Err(e) => tracing::warn!("keeping the chosen picture: {e}"),

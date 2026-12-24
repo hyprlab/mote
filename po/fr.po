@@ -126,6 +126,10 @@ msgstr "Connexions"
 msgid "New Connection"
 msgstr "Nouvelle connexion"
 
+#, fuzzy
+msgid "Quick Connect"
+msgstr "Se connecter"
+
 msgid "Connect"
 msgstr "Se connecter"
 
@@ -221,26 +225,41 @@ msgstr[1] "{n} connexions importées"
 msgid "{file} could not be saved"
 msgstr "{file} n’a pas pu être enregistré"
 
-msgid "New Group"
-msgstr "Nouveau groupe"
-
-msgid "Add"
-msgstr "Ajouter"
-
-msgid "Rename Group"
-msgstr "Renommer le groupe"
-
-msgid "Rename"
-msgstr "Renommer"
+msgid "Default"
+msgstr ""
 
 msgid "Check for Updates…"
 msgstr ""
 
+#, fuzzy
+msgid "{name}, connected"
+msgstr "{address}, connecté"
+
+msgid "New Group"
+msgstr "Nouveau groupe"
+
+#, fuzzy
+msgid "Edit Group…"
+msgstr "Nouveau groupe…"
+
+#, fuzzy
+msgid "Move Up"
+msgstr "Déplacer vers un groupe"
+
+#, fuzzy
+msgid "Move Down"
+msgstr "Descendre la connexion"
+
+#, fuzzy
+msgid "Delete Group"
+msgstr "Renommer le groupe"
+
 msgid "Disconnect"
 msgstr "Se déconnecter"
 
-msgid "No Group"
-msgstr "Aucun groupe"
+#, fuzzy
+msgid "Save Connection…"
+msgstr "Nouvelle connexion"
 
 msgid "New Group…"
 msgstr "Nouveau groupe…"
@@ -248,11 +267,8 @@ msgstr "Nouveau groupe…"
 msgid "Move to Group"
 msgstr "Déplacer vers un groupe"
 
-msgid "Rename Group…"
-msgstr "Renommer le groupe…"
-
-msgid "Ungroup"
-msgstr "Retirer du groupe"
+msgid "No Connections"
+msgstr "Aucune connexion"
 
 msgid "Press Enter to add {address}"
 msgstr "Appuyez sur Entrée pour ajouter {address}"
@@ -274,9 +290,6 @@ msgstr "Rechercher ou saisir une adresse"
 
 msgid "Toggle Sidebar"
 msgstr "Afficher ou masquer la barre latérale"
-
-msgid "No Connections"
-msgstr "Aucune connexion"
 
 msgid "Add a connection, or import one from an .rdp file or from Remmina."
 msgstr ""
@@ -310,6 +323,10 @@ msgstr "Plus de robots"
 msgid "Choose Image…"
 msgstr "Choisir une image…"
 
+#, fuzzy
+msgid "Choose Emoji…"
+msgstr "Choisir…"
+
 msgid "Images"
 msgstr "Images"
 
@@ -327,6 +344,9 @@ msgstr "Retirer"
 
 msgid "Remove Address"
 msgstr "Retirer l’adresse"
+
+msgid "Add"
+msgstr "Ajouter"
 
 msgid "Save"
 msgstr "Enregistrer"
@@ -491,8 +511,36 @@ msgstr "Arrêter le partage"
 msgid "Only xrdp opens a shared folder"
 msgstr "Seul xrdp ouvre un dossier partagé"
 
-msgid "None"
-msgstr "Aucun"
+msgid "Smileys"
+msgstr ""
+
+msgid "People"
+msgstr ""
+
+msgid "Animals and Nature"
+msgstr ""
+
+msgid "Food and Drink"
+msgstr ""
+
+msgid "Travel and Places"
+msgstr ""
+
+msgid "Activities"
+msgstr ""
+
+msgid "Objects"
+msgstr ""
+
+msgid "Symbols"
+msgstr ""
+
+msgid "Flags"
+msgstr ""
+
+#, fuzzy
+msgid "Choose Emoji"
+msgstr "Choisir une image"
 
 msgid "Keyboard"
 msgstr "Clavier"
@@ -512,6 +560,15 @@ msgstr "Ctrl droit libère le clavier"
 
 msgid "Right Ctrl lets go of the keyboard"
 msgstr "Ctrl droit libère le clavier"
+
+msgid "Fullscreen"
+msgstr "Plein écran"
+
+msgid "Header Pushes the Desktop Down"
+msgstr ""
+
+msgid "The desktop’s bottom edge is out of sight while the header shows"
+msgstr ""
 
 msgid "Reconnect Automatically"
 msgstr "Se reconnecter automatiquement"
@@ -557,9 +614,6 @@ msgstr "Afficher les grands avatars de compte"
 
 msgid "Still shown when editing a connection"
 msgstr "Toujours affichés lors de la modification d’une connexion"
-
-msgid "Show Groups"
-msgstr "Afficher les groupes"
 
 msgid "Show Addresses"
 msgstr "Afficher les adresses"
@@ -979,6 +1033,9 @@ msgstr ""
 msgid "Password only"
 msgstr ""
 
+msgid "None"
+msgstr "Aucun"
+
 msgid "Desktop Size"
 msgstr ""
 
@@ -1199,9 +1256,6 @@ msgstr "Menu de la session"
 msgid "Leave Fullscreen"
 msgstr "Quitter le plein écran"
 
-msgid "Fullscreen"
-msgstr "Plein écran"
-
 msgid "Desktop of {name}"
 msgstr "Bureau de {name}"
 
@@ -1227,6 +1281,54 @@ msgstr "Afficher"
 
 msgid "The screenshot could not be saved"
 msgstr "La capture d’écran n’a pas pu être enregistrée"
+
+msgid "{name} deleted"
+msgstr ""
+
+msgid "Undo"
+msgstr ""
+
+#, fuzzy
+msgid "Edit Group"
+msgstr "Aucun groupe"
+
+msgid "Blue"
+msgstr ""
+
+msgid "Teal"
+msgstr ""
+
+#, fuzzy
+msgid "Green"
+msgstr "Grec"
+
+msgid "Yellow"
+msgstr ""
+
+msgid "Orange"
+msgstr ""
+
+msgid "Red"
+msgstr ""
+
+msgid "Pink"
+msgstr ""
+
+msgid "Purple"
+msgstr ""
+
+msgid "Slate"
+msgstr ""
+
+msgid "Brown"
+msgstr ""
+
+msgid "Emoji"
+msgstr ""
+
+#, fuzzy
+msgid "Remove Emoji"
+msgstr "Retirer"
 
 msgid "Scan Again"
 msgstr "Analyser à nouveau"
@@ -1358,3 +1460,15 @@ msgstr "Une session à côté des connexions enregistrées"
 
 msgid "Hyprlab"
 msgstr "Hyprlab"
+
+#~ msgid "Rename"
+#~ msgstr "Renommer"
+
+#~ msgid "Rename Group…"
+#~ msgstr "Renommer le groupe…"
+
+#~ msgid "Ungroup"
+#~ msgstr "Retirer du groupe"
+
+#~ msgid "Show Groups"
+#~ msgstr "Afficher les groupes"
