@@ -19,6 +19,7 @@ mod pushed;
 mod resize_help;
 
 pub(crate) use clipboard::fetched_files;
+pub(crate) use display::device_scale;
 pub(crate) use pages::scaling_label;
 
 use std::cell::Cell;
@@ -284,6 +285,7 @@ impl Component for Session {
                 set_show_start_title_buttons: !model.fullscreen.get(),
                 #[wrap(Some)]
                 set_title_widget = &adw::WindowTitle {
+                    add_css_class: "session-title",
                     set_title: model.connection.title(),
                     #[watch]
                     set_subtitle: &model.address,
@@ -867,7 +869,7 @@ impl Session {
                     .unwrap_or_else(|| self.stack.height()),
             ),
         };
-        let device = display::device_scale(&self.stack);
+        let device = device_scale(&self.stack);
         let pixels = |logical: i32| (f64::from(logical) * device).round() as i32;
         // Servers want an even width, and nothing smaller than 200.
         let w = (pixels(w).clamp(200, 8192) & !1) as u16;

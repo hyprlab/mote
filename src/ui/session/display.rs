@@ -232,7 +232,7 @@ impl Default for Display {
 }
 
 /// The screen's scale where the widget is, fractional ones included.
-pub(super) fn device_scale(widget: &impl IsA<gtk::Widget>) -> f64 {
+pub(crate) fn device_scale(widget: &impl IsA<gtk::Widget>) -> f64 {
     widget
         .native()
         .and_then(|n| n.surface())

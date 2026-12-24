@@ -22,6 +22,7 @@ use gtk::subclass::widget::{WidgetClassExt, WidgetImpl};
 use gtk::{gdk, gio, glib, graphene, gsk};
 
 use crate::connection::Connection;
+use crate::ui::session::device_scale;
 
 /// The largest an image chosen for a connection is kept at, in pixels: twice
 /// the largest avatar, for a 2× screen.
@@ -178,7 +179,7 @@ mod imp {
     pub(crate) struct Avatar {
         pub(super) size: Cell<i32>,
         pub(super) robot: Cell<Robot>,
-        pub(super) picture: RefCell<Option<gdk::Texture>>,
+        pub(super) picture: RefCell<Option<Picture>>,
         /// The robot drawn last, and the size it was drawn at.
         pub(super) drawn: RefCell<Option<(f32, gsk::RenderNode)>>,
     }
@@ -213,16 +214,7 @@ mod imp {
                 gsk::RoundedRect::from_rect(graphene::Rect::new(x, y, size, size), size * ROUNDING);
             snapshot.push_rounded_clip(&shape);
             if let Some(picture) = self.picture.borrow().as_ref() {
-                // Filling the square, the middle kept.
-                let (w, h) = (picture.width() as f32, picture.height() as f32);
-                let fill = size / w.min(h);
-                let bounds = graphene::Rect::new(
-                    x + (size - w * fill) / 2.0,
-                    y + (size - h * fill) / 2.0,
-                    w * fill,
-                    h * fill,
-                );
-                snapshot.append_scaled_texture(picture, gsk::ScalingFilter::Trilinear, &bounds);
+                picture.draw(snapshot, &*widget, &graphene::Rect::new(x, y, size, size));
             } else {
                 let mut drawn = self.drawn.borrow_mut();
                 if drawn.as_ref().is_none_or(|(at, _)| *at != size) {
@@ -264,11 +256,7 @@ impl Avatar {
     pub(crate) fn show(&self, seed: &str, picture: &str) {
         self.imp().robot.set(Robot::from_seed(seed));
         self.imp().drawn.replace(None);
-        self.imp().picture.replace(
-            Some(picture)
-                .filter(|p| !p.is_empty())
-                .and_then(load_picture),
-        );
+        self.imp().picture.replace(Picture::load(picture));
         self.queue_draw();
     }
 }
@@ -292,7 +280,7 @@ thread_local! {
     static PICTURES: RefCell<HashMap<String, gdk::Texture>> = RefCell::new(HashMap::new());
 }
 
-pub(crate) fn load_picture(name: &str) -> Option<gdk::Texture> {
+fn load_picture(name: &str) -> Option<gdk::Texture> {
     if let Some(texture) = PICTURES.with(|p| p.borrow().get(name).cloned()) {
         return Some(texture);
     }
@@ -379,8 +367,66 @@ pub(crate) fn delete_picture(name: &str) {
     }
 }
 
+/// A kept image, as it is drawn: scaled to just the pixels it takes. GTK's
+/// own scaling (`append_scaled_texture`) draws it at the size it has on a
+/// 1× screen and enlarges that on a denser one, which blurs it.
+pub(crate) struct Picture {
+    image: gdk::Texture,
+    /// The one drawn last, and how many pixels a side it is.
+    fitted: RefCell<Option<(u32, gdk::Texture)>>,
+}
+
+impl Picture {
+    pub(crate) fn load(name: &str) -> Option<Self> {
+        let image = Some(name)
+            .filter(|n| !n.is_empty())
+            .and_then(load_picture)?;
+        Some(Self {
+            image,
+            fitted: RefCell::default(),
+        })
+    }
+
+    /// Draw it in the square `area` of `widget`.
+    pub(crate) fn draw(
+        &self,
+        snapshot: &gtk::Snapshot,
+        widget: &impl IsA<gtk::Widget>,
+        area: &graphene::Rect,
+    ) {
+        let pixels = (f64::from(area.width()) * device_scale(widget))
+            .round()
+            .max(1.0) as u32;
+        let mut fitted = self.fitted.borrow_mut();
+        if fitted.as_ref().is_none_or(|(at, _)| *at != pixels) {
+            *fitted = Some((pixels, crop_square(&self.image, pixels)));
+        }
+        if let Some((_, texture)) = fitted.as_ref() {
+            snapshot.append_texture(texture, area);
+        }
+    }
+}
+
+/// The pixels each of `out` takes from `side`, with how much of each: where
+/// one lies across an edge, both sides have their part of it.
+fn shares(side: usize, out: usize) -> Vec<Vec<(usize, f32)>> {
+    let step = side as f32 / out as f32;
+    (0..out)
+        .map(|i| {
+            let (from, to) = (i as f32 * step, (i + 1) as f32 * step);
+            (from as usize..(to.ceil() as usize).min(side))
+                .map(|at| {
+                    let covered = to.min((at + 1) as f32) - from.max(at as f32);
+                    (at, covered / step)
+                })
+                .filter(|(_, share)| *share > 0.0)
+                .collect()
+        })
+        .collect()
+}
+
 /// The middle square of an image, scaled down to `limit` pixels a side if
-/// it is larger, each pixel the average of those it covers.
+/// it is larger, each pixel the average of what it covers.
 fn crop_square(texture: &gdk::Texture, limit: u32) -> gdk::Texture {
     let (w, h) = (texture.width() as usize, texture.height() as usize);
     let mut downloader = gdk::TextureDownloader::new(texture);
@@ -389,31 +435,20 @@ fn crop_square(texture: &gdk::Texture, limit: u32) -> gdk::Texture {
     let side = w.min(h);
     let (left, top) = ((w - side) / 2, (h - side) / 2);
     let out = side.min(limit as usize).max(1);
-    let mut pixels = vec![0u8; out * out * 4];
-    for y in 0..out {
-        let (y0, y1) = (
-            top + y * side / out,
-            top + ((y + 1) * side / out).max(y * side / out + 1),
-        );
-        for x in 0..out {
-            let (x0, x1) = (
-                left + x * side / out,
-                left + ((x + 1) * side / out).max(x * side / out + 1),
-            );
-            let mut sum = [0u32; 4];
-            for sy in y0..y1.min(h) {
-                for sx in x0..x1.min(w) {
-                    let at = sy * stride + sx * 4;
+    let shares = shares(side, out);
+    let mut pixels = Vec::with_capacity(out * out * 4);
+    for rows in &shares {
+        for columns in &shares {
+            let mut sum = [0f32; 4];
+            for (y, down) in rows {
+                let row = (top + y) * stride + left * 4;
+                for (x, across) in columns {
                     for (c, total) in sum.iter_mut().enumerate() {
-                        *total += u32::from(bytes[at + c]);
+                        *total += f32::from(bytes[row + x * 4 + c]) * down * across;
                     }
                 }
             }
-            let count = ((y1.min(h) - y0) * (x1.min(w) - x0)).max(1) as u32;
-            let at = (y * out + x) * 4;
-            for c in 0..4 {
-                pixels[at + c] = (sum[c] / count) as u8;
-            }
+            pixels.extend(sum.map(|total| total.round() as u8));
         }
     }
     gdk::MemoryTexture::new(
@@ -429,6 +464,24 @@ fn crop_square(texture: &gdk::Texture, limit: u32) -> gdk::Texture {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_pixel_across_an_edge_is_shared() {
+        // Three pixels in two: the middle one is half in each.
+        let two = shares(3, 2);
+        assert_eq!(two[0].iter().map(|s| s.0).collect::<Vec<_>>(), [0, 1]);
+        assert_eq!(two[1].iter().map(|s| s.0).collect::<Vec<_>>(), [1, 2]);
+        for (side, out) in [(3, 2), (192, 68), (192, 50), (4000, 192), (5, 5)] {
+            let all = shares(side, out);
+            assert_eq!(all.len(), out);
+            for one in &all {
+                let whole: f32 = one.iter().map(|s| s.1).sum();
+                assert!((whole - 1.0).abs() < 0.001, "{side} in {out}: {whole}");
+                assert!(one.iter().all(|s| s.0 < side));
+            }
+        }
+        assert!(shares(5, 5).iter().all(|one| one.len() == 1));
+    }
 
     #[test]
     fn a_seed_always_gives_the_same_robot() {

@@ -10,7 +10,8 @@ use gtk::subclass::widget::{WidgetClassExt, WidgetImpl};
 use gtk::{gdk, glib, graphene, gsk, pango};
 
 use crate::groups::{Group, PALETTE};
-use crate::ui::avatar::load_picture;
+use crate::ui::avatar::Picture;
+use crate::ui::session::device_scale;
 
 /// How much of the circle the letters' size is.
 const LETTERS: f32 = 0.40;
@@ -47,7 +48,7 @@ mod imp {
         pub(super) size: Cell<i32>,
         pub(super) color: Cell<Option<gdk::RGBA>>,
         pub(super) letters: RefCell<String>,
-        pub(super) picture: RefCell<Option<gdk::Texture>>,
+        pub(super) picture: RefCell<Option<Picture>>,
         /// The picture fills the circle.
         pub(super) fills: Cell<bool>,
     }
@@ -84,19 +85,19 @@ mod imp {
             let picture = self.picture.borrow();
             if let Some(image) = picture.as_ref().filter(|_| self.fills.get()) {
                 // Kept as a square. Where it is clear, the color shows.
-                snapshot.append_scaled_texture(image, gsk::ScalingFilter::Trilinear, &area);
+                image.draw(snapshot, &*widget, &area);
                 snapshot.pop();
                 return;
             }
             snapshot.pop();
             if let Some(picture) = picture.as_ref() {
-                let side = size * EMOJI;
-                let edge = (size - side) / 2.0;
-                snapshot.append_scaled_texture(
-                    picture,
-                    gsk::ScalingFilter::Trilinear,
-                    &graphene::Rect::new(x + edge, y + edge, side, side),
-                );
+                // In whole pixels, with as many on each side of it: half a
+                // pixel off, it would blur.
+                let scale = device_scale(&*widget) as f32;
+                let edge = (size * (1.0 - EMOJI) / 2.0 * scale).round() / scale;
+                let side = size - 2.0 * edge;
+                let area = graphene::Rect::new(x + edge, y + edge, side, side);
+                picture.draw(snapshot, &*widget, &area);
                 return;
             }
             let letters = self.letters.borrow();
@@ -140,11 +141,7 @@ impl GroupCircle {
         // A color written by hand may not read as one.
         let color = gdk::RGBA::parse(&group.color).or_else(|_| gdk::RGBA::parse(PALETTE[0]));
         imp.color.set(color.ok());
-        imp.picture.replace(
-            Some(group.picture.as_str())
-                .filter(|p| !p.is_empty())
-                .and_then(load_picture),
-        );
+        imp.picture.replace(Picture::load(&group.picture));
         imp.fills.set(group.fills);
         self.queue_draw();
     }
