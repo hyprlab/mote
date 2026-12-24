@@ -19,7 +19,9 @@ last stable, a stable from the last tag of the series before its own.
 ## Tags
 
 A beta's tag and release page go once the next beta supersedes them, after its
-release page and notes are up. Stable tags stay.
+release page and notes are up. The stable tags of the current series stay, as
+packages are built from them. Once the next minor is out, a series keeps only
+its last tag (1.7.3 of 1.7), and the others are archived and dropped.
 
 A dropped tag kills every compare link naming it. After dropping any tag, run
 `tools/check-release-links.sh --fix`, which finds the pages still naming a tag
