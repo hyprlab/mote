@@ -26,6 +26,10 @@ switch > image {
 .nav-row {
   padding: 7px 8px;
 }
+/* A session's header: its address a little clear of its name. */
+.session-title .subtitle {
+  margin-top: 3px;
+}
 /* Marks a connection with a session open. */
 .session-dot {
   color: @accent_color;
