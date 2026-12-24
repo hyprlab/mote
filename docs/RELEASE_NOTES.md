@@ -4,6 +4,13 @@ A remote desktop client for GNOME, for Linux machines that run GNOME Remote
 Desktop, xrdp, KRdp or a VNC server, and for Macs. Each section below is
 what a release brought; the detail is in the commit history.
 
+## What's new in 1.8.1
+
+### Fixes:
+
+- blurry group icons and connection pictures on high-density screens
+- the address sat too close to the name in a session's header
+
 ## What's new in 1.8.0
 
 ### New features:

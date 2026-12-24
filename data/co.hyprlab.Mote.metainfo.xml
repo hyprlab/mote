@@ -64,6 +64,11 @@
   </supports>
 
   <releases>
+    <release version="1.8.1" date="2026-12-24" type="stable">
+      <description>
+        <p>Group icons and connection pictures are sharp on high-density screens.</p>
+      </description>
+    </release>
     <release version="1.8.0" date="2026-12-24" type="stable">
       <description>
         <p>Connection groups have a rail of their own in the sidebar, and Quick Connect opens a session without saving a connection.</p>
