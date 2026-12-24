@@ -18,10 +18,9 @@
 </p>
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="data/repo/screenshot-dark.png">
-    <img src="data/repo/screenshot.png" width="900" alt="Mote showing a session beside the saved connections">
-  </picture>
+  <img src="data/repo/screenshot.png" width="900" alt="Mote showing a session beside a group of saved connections, with the other groups in a rail at the side">
+  <br>
+  <img src="data/repo/screenshot-editor.png" width="900" alt="The Edit Connection dialog with a connection's name, addresses, protocol, port, group and account">
 </p>
 
 ---
