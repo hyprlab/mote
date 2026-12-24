@@ -44,6 +44,16 @@ pub(crate) fn keep_buttons_over(window: &impl IsA<gtk::Window>, header: &impl Is
     let _ = (window, header);
 }
 
+/// The windows are closed: let the app see it has none left, and end. Asked
+/// to quit from outside (the Dock, logging out, a script), macOS runs the
+/// action while GTK waits for the next event, and GTK would go on waiting,
+/// for minutes when nothing else happens. GNOME's requests are events
+/// themselves.
+pub(crate) fn finish_quitting() {
+    #[cfg(target_os = "macos")]
+    gtk::glib::MainContext::default().wakeup();
+}
+
 /// Fullscreen for the session in the window.
 pub(crate) fn fullscreen_for_session(window: &impl IsA<gtk::Window>) {
     #[cfg(target_os = "macos")]

@@ -138,6 +138,7 @@ pub(super) fn install(
             for window in app.windows() {
                 window.close();
             }
+            platform::finish_quitting();
         })
         .build();
     app.add_action_entries([quit]);
