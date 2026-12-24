@@ -1,5 +1,7 @@
 //! What the app changes about GTK on macOS.
 
+pub(super) mod updates;
+
 /// GTK on macOS sets text at the system's 12 points on a 72 dpi screen, 12
 /// pixels, where GNOME's 11 points on 96 dpi come to nearly 15, the size
 /// libadwaita's spacing is drawn around. This keeps the system's typeface

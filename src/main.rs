@@ -20,6 +20,8 @@ mod scan;
 mod secrets;
 mod stats;
 mod ui;
+#[cfg(not(target_os = "macos"))]
+mod updates;
 mod vnc;
 
 use tracing_subscriber::EnvFilter;
@@ -41,6 +43,11 @@ const APP_NAME: &str = if cfg!(feature = "beta") {
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 fn main() {
+    // Started only to bring Mote back once this version has quit.
+    #[cfg(not(target_os = "macos"))]
+    if std::env::args().nth(1).as_deref() == Some(updates::restart::FLAG) {
+        updates::restart::run_helper();
+    }
     // SAFETY: nothing else runs yet.
     #[cfg(target_os = "macos")]
     unsafe {

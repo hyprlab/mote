@@ -28,6 +28,8 @@
 //!   after a colon, and `quick` opens Quick Connect, or starts a session to
 //!   the address after a colon. `emoji` opens the emoji picker from the
 //!   dialog or avatar picker that is open, and `emoji-pick` picks its first.
+//!   `updates` opens the update dialog, or checks for one, and
+//!   `updates:install` and `updates:restart` press its buttons.
 //!   `let-go` gives the keyboard back, which shows a fullscreen session's
 //!   header.
 //! - `MOTE_SHOWCASE_DELAY`: seconds before the capture, 3 by default.
@@ -84,6 +86,12 @@ impl AppModel {
                 ("scan", _) => send(AppMsg::ScanNetwork),
                 ("networks", text) => send(AppMsg::ShowcaseScanNetworks(text.to_owned())),
                 ("shortcuts", _) => send(AppMsg::Shortcuts),
+                #[cfg(not(target_os = "macos"))]
+                ("updates", what) => send(AppMsg::Update(match what {
+                    "install" => super::updates::UpdateMsg::Install,
+                    "restart" => super::updates::UpdateMsg::Restart,
+                    _ => super::updates::UpdateMsg::Show,
+                })),
                 ("group", name) => send(AppMsg::PickGroup(self.groups.key_for(name))),
                 ("group-editor", "") => send(AppMsg::NewGroup(None)),
                 ("group-editor", name) => {

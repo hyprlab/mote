@@ -1,6 +1,7 @@
 //! The rail beside the connection list, as in Cargo: Quick Connect at its
 //! head, under a rule a circle for each group, then New Group, and Settings
-//! at its foot. A click on a circle lists that group's connections. The
+//! at its foot, with a waiting update's icon above it (`app::updates`). A
+//! click on a circle lists that group's connections. The
 //! group on screen is marked by a bar at the window's edge, the item under
 //! the pointer is named beside it at once, a right click or a hold opens a
 //! group's menu, a dragged circle moves its group, and a connection dropped
@@ -13,6 +14,7 @@ use adw::prelude::*;
 use gtk::{gdk, gio, glib};
 
 use super::AppMsg;
+use super::updates::UpdateMsg;
 use crate::groups::{Group, letters};
 use crate::i18n::{i18n, i18n_f};
 use crate::ui::group::circle::GroupCircle;
@@ -26,6 +28,11 @@ pub(super) use dnd::is_group;
 const WIDTH: i32 = 64;
 /// The circles' size.
 const CIRCLE: i32 = 34;
+/// The update indicator's icon, Hylki's: from the GNOME Icon Library, its
+/// strokes drawn as fills so that GTK recolors it.
+const UPDATE_ICON: &str = "arrows-circle-rotated-symbolic";
+/// The widget name of the indicator's row, which tells it from Settings.
+const UPDATE_ROW: &str = "rail-update";
 
 pub(super) struct Rail {
     pub(super) root: gtk::Box,
@@ -35,6 +42,9 @@ pub(super) struct Rail {
     /// changes: a row made again loses the focus and the pointer.
     shown: RefCell<Vec<Group>>,
     circles: RefCell<Vec<Circle>>,
+    foot: gtk::ListBox,
+    /// The update indicator while there is one, and its name.
+    update: RefCell<Option<(String, gtk::ListBoxRow)>>,
 }
 
 /// A group's circle in the strip.
@@ -65,8 +75,14 @@ impl Rail {
             &gtk::Image::from_icon_name("emblem-system-symbolic"),
             &i18n("Settings"),
         ));
-        let settings = input.clone();
-        foot.connect_row_activated(move |_, _| settings.emit(AppMsg::OpenSettings));
+        let picked = input.clone();
+        foot.connect_row_activated(move |_, row| {
+            picked.emit(if row.widget_name() == UPDATE_ROW {
+                AppMsg::Update(UpdateMsg::Show)
+            } else {
+                AppMsg::OpenSettings
+            });
+        });
         root.append(&foot);
         Self {
             root,
@@ -74,7 +90,28 @@ impl Rail {
             input: input.clone(),
             shown: RefCell::default(),
             circles: RefCell::default(),
+            foot,
+            update: RefCell::default(),
         }
+    }
+
+    /// The update indicator above Settings, by its name, or None for none.
+    pub(super) fn show_update(&self, name: Option<&str>) {
+        let mut update = self.update.borrow_mut();
+        if update.as_ref().map(|(name, _)| name.as_str()) == name {
+            return;
+        }
+        if let Some((_, row)) = update.take() {
+            self.foot.remove(&row);
+        }
+        *update = name.map(|name| {
+            let icon = gtk::Image::from_icon_name(UPDATE_ICON);
+            icon.add_css_class("rail-update");
+            let row = item(&icon, name);
+            row.set_widget_name(UPDATE_ROW);
+            self.foot.prepend(&row);
+            (name.to_owned(), row)
+        });
     }
 
     /// Show `groups`, the one at `picked` marked, and a dot on each that

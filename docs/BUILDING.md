@@ -212,8 +212,9 @@ its `.zsync` in an Arch container under podman, with pkgforge's
 bundles every library down to glibc so one file runs on any distribution.
 FFmpeg is left out, for H.264 comes from whoever holds its patent license:
 the AppImage uses the system's FFmpeg where there is one, and Cisco's
-OpenH264 from Settings otherwise. It updates from the GitHub releases, through
-the `.zsync` beside each bundle.
+OpenH264 from Settings otherwise. Tools such as Gear Lever update it from the
+GitHub releases, through the `.zsync` beside each bundle; Mote reads the one on
+mote.hyprlab.co for the checksum and downloads the whole bundle.
 
 ## ARM64, and releases
 
@@ -240,6 +241,23 @@ Once they are live, `tools/bundle-from-repo.sh X.Y.Z` makes the bundles to
 publish from the commits the server signed. Those carry the repository's address
 and key, so an install from one receives updates, as an install from the
 repository does. They replace CI's on Flatout and on the release.
+
+## Trying updates
+
+`src/updates.rs` finds out how Mote was installed and looks for a newer version
+the way that install gets one. A build from the tree is no install, so it makes
+no checks; in a debug build these stand in for one:
+
+- `MOTE_UPDATES_AS` is the install to be: `flatpak`, `appimage`, `rpm` or `deb`
+- `MOTE_UPDATES_RUNNING` is the version to be, such as `1.7.0`
+- `MOTE_UPDATES_FIRST` is the seconds before the first check, 60 otherwise
+- `MOTE_UPDATES_BUNDLE` is the AppImage to replace: name a copy
+- `MOTE_UPDATES_REPO` is the `.repo` or `.sources` file to read
+- `MOTE_UPDATES_COMMIT` is the Flatpak commit to be
+
+A restart is done by the binary itself, run with `--restart-helper`, which waits
+for Mote to quit and opens it again. In the Flatpak the session bus starts it
+through `data/co.hyprlab.Mote.Restart.service`, so that it outlives the sandbox.
 
 ## Pictures of the interface
 

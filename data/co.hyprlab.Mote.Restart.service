@@ -1,0 +1,7 @@
+# The restart helper (src/updates/restart.rs): starting this name runs the
+# newest installed build in a fresh sandbox, which waits for the running app
+# to quit and then becomes the new one. Flatpak turns Exec into a
+# `flatpak run` when it exports the file.
+[D-BUS Service]
+Name=co.hyprlab.Mote.Restart
+Exec=/app/bin/mote --restart-helper

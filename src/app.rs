@@ -15,7 +15,11 @@ mod rail;
 mod sessions;
 mod showcase;
 mod sidebar;
+#[cfg(not(target_os = "macos"))]
+mod updates;
 
+#[cfg(target_os = "macos")]
+use macos::updates;
 use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
@@ -73,6 +77,10 @@ pub(crate) struct AppModel {
     /// The passwords of the connections Quick Connect opened, which never
     /// reach the keyring unless one is saved.
     quick: HashMap<String, Password>,
+    /// Where an update of Mote itself stands.
+    #[cfg(not(target_os = "macos"))]
+    updates: updates::Updates,
+    help_menu: actions::HelpMenu,
 }
 
 #[derive(Debug)]
@@ -156,6 +164,7 @@ pub(crate) enum AppMsg {
     ExportTo(String, PathBuf),
     OpenSettings,
     Pref(PrefChange),
+    Update(updates::UpdateMsg),
     About,
     Shortcuts,
     ShowcaseSettingsPage(String),
@@ -399,7 +408,6 @@ impl Component for AppModel {
         {
             macos::apply_text_size();
             crate::macos::rebind_toolkit_translations();
-            crate::macos::updates::start();
         }
         crate::rdp::h264::choose(settings.decoder);
         let window = settings.window.clone();
@@ -443,6 +451,9 @@ impl Component for AppModel {
             group_index,
             rail,
             quick: HashMap::new(),
+            #[cfg(not(target_os = "macos"))]
+            updates: updates::Updates::default(),
+            help_menu: actions::HelpMenu::new(),
         };
         let split = &model.split.clone();
         let panes = &model.panes.clone();
@@ -452,7 +463,7 @@ impl Component for AppModel {
             &model.details.clone(),
             &model.toasts.clone(),
         );
-        let main_menu = actions::main_menu();
+        let main_menu = actions::main_menu(&model.help_menu);
         let sort_menu = actions::sort_menu();
         let connection_menu = actions::connection_menu();
         let widgets = view_output!();
@@ -492,6 +503,7 @@ impl Component for AppModel {
         crate::platform::keep_own_fullscreen(&root);
         actions::install(&root, &sender, model.settings.sort);
         model.rebuild_list();
+        model.start_updates(&sender);
         model.arm_showcase(&sender);
         ComponentParts { model, widgets }
     }
@@ -603,8 +615,11 @@ impl Component for AppModel {
             }
             AppMsg::ExportTo(id, path) => self.export(&id, &path),
             AppMsg::OpenSettings => self.open_settings(&sender, root),
-            AppMsg::Pref(change) => self.apply_pref(change),
-            AppMsg::Move { id, target, after } => self.move_connection(&id, &target, after, root),
+            AppMsg::Pref(change) => self.apply_pref(change, &sender),
+            AppMsg::Update(msg) => self.on_update(msg, &sender, root),
+            AppMsg::Move { id, target, after } => {
+                self.move_connection(&id, &target, after, &sender, root)
+            }
             AppMsg::SetGroup { id, group } => self.set_group(&id, &group),
             AppMsg::PickGroup(key) => self.pick_group(&key),
             AppMsg::NewGroup(connection) => self.edit_group(None, connection, root, &sender),

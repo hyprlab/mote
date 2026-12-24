@@ -62,6 +62,8 @@ modules:
       - cargo --offline fetch --manifest-path Cargo.toml --verbose
       - cargo --offline build --release --verbose
       - install -Dm755 target/release/mote /app/bin/mote
+      # The bus starts this to bring Mote back after an update.
+      - install -Dm644 data/co.hyprlab.Mote.Restart.service /app/share/dbus-1/services/co.hyprlab.Mote.Restart.service
       # Translations: each po/<lang>.po becomes a catalogue, and the
       # launcher and metainfo get their translated fields merged in (see
       # po/README.md).

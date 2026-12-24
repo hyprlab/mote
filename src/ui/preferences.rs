@@ -54,6 +54,11 @@ const SIDE_PAGES: &[(&str, &[SidePage])] = &[
                 title: i18n_noop("Video"),
                 icon: "video-display-symbolic",
             },
+            SidePage {
+                id: "updates",
+                title: i18n_noop("Updates"),
+                icon: "software-update-available-symbolic",
+            },
         ],
     ),
 ];
@@ -93,6 +98,7 @@ pub(crate) enum PrefChange {
     SizeNotice(bool),
     ClipboardNotice(bool),
     Decoder(Option<crate::rdp::h264::Source>),
+    CheckUpdates(bool),
 }
 
 #[derive(Debug)]
@@ -177,6 +183,7 @@ impl SimpleComponent for Preferences {
         for (id, page) in pages::build(&settings, &sender) {
             stack.add_named(&page, Some(id));
         }
+        let has_page = |id: &str| stack.child_by_name(id).is_some();
 
         let side_list = gtk::ListBox::new();
         side_list.add_css_class("navigation-sidebar");
@@ -193,7 +200,7 @@ impl SimpleComponent for Preferences {
             heading.set_child(Some(&label));
             heading.update_property(&[gtk::accessible::Property::Label(&i18n(section))]);
             side_list.append(&heading);
-            for page in pages.iter() {
+            for page in pages.iter().filter(|page| has_page(page.id)) {
                 let row = gtk::ListBoxRow::new();
                 row.set_widget_name(&format!("page:{}", page.id));
                 let line = gtk::Box::new(gtk::Orientation::Horizontal, 10);
@@ -241,7 +248,11 @@ impl SimpleComponent for Preferences {
     fn update(&mut self, msg: Self::Input, _sender: ComponentSender<Self>) {
         match msg {
             PrefInput::SelectPage(id) => {
-                let Some(page) = side_page(&id) else { return };
+                let Some(page) =
+                    side_page(&id).filter(|p| self.stack.child_by_name(p.id).is_some())
+                else {
+                    return;
+                };
                 // Asked for from outside, the sidebar follows; picked there,
                 // the row is already selected and this changes nothing.
                 let name = format!("page:{id}");

@@ -119,6 +119,7 @@ headless GNOME Remote Desktop signed in over it with
 | 17 | VNC connections | Done |
 | 18 | macOS Screen Sharing | In progress |
 | 19 | macOS app | Done |
+| 20 | Updates | In progress |
 
 ### 1. Foundation
 
@@ -998,6 +999,24 @@ own test and in the app, and against GNOME Remote Login on Fedora; sound and
 H.264 through VideoToolbox (AVC420, 30 frames a second at about 3 ms each)
 against xrdp; an update through Sparkle, from one signed build to the next.
 Shipped in 1.5.0-beta.1 and tried from its download by the maintainer.
+
+### 20. Updates
+
+- A check for a newer version a minute after the start and then daily, by
+  whatever the install is updated by: the Flatpak's portal, the AppImage's
+  checksum on mote.hyprlab.co, or the dnf and apt repositories that are on.
+- An icon above Settings at the foot of the rail when there is one. Nothing
+  opens by itself.
+- The Flatpak and the AppImage install the update and restart into it; the
+  packages give the command. Skip This Version hides the icon until the next.
+- On macOS, Sparkle's scheduled checks show the same icon in place of its
+  window.
+
+Built, as in Hylki. Tried: every install's check against the live channels; a
+published AppImage downloaded in place of a copy, cancelled, and cut off by
+quitting; a restart as an AppImage and as a package; the icon on macOS from the
+live appcast. Not tried until a release carries it: the portal's update and the
+restart inside the Flatpak.
 
 ## Remmina parity
 

@@ -327,6 +327,7 @@ impl AppModel {
         id: &str,
         target: &str,
         after: bool,
+        sender: &ComponentSender<Self>,
         root: &adw::ApplicationWindow,
     ) {
         let position =
@@ -341,7 +342,7 @@ impl AppModel {
             let order: Vec<String> = self.ordered().iter().map(|c| c.id.clone()).collect();
             self.connections
                 .sort_by_key(|c| order.iter().position(|o| *o == c.id));
-            self.apply_pref(PrefChange::Sort(SortOrder::Custom));
+            self.apply_pref(PrefChange::Sort(SortOrder::Custom), sender);
             super::actions::show_sort(root, SortOrder::Custom);
         }
         let Some(from) = position(&self.connections, id) else {

@@ -72,13 +72,13 @@ msgstr ""
 msgid "Settings"
 msgstr ""
 
+msgid "Quit"
+msgstr ""
+
 msgid "Keyboard Shortcuts"
 msgstr ""
 
 msgid "About Mote"
-msgstr ""
-
-msgid "Quit"
 msgstr ""
 
 msgid "Name"
@@ -218,7 +218,7 @@ msgstr ""
 msgid "Default"
 msgstr ""
 
-msgid "Check for Updates…"
+msgid "The Mote repository is turned off on this computer."
 msgstr ""
 
 msgid "{name}, connected"
@@ -596,6 +596,12 @@ msgstr ""
 msgid "Show Account Avatars"
 msgstr ""
 
+msgid "Check for Updates"
+msgstr ""
+
+msgid "Looks on mote.hyprlab.co"
+msgstr ""
+
 msgid "Changes apply to the next connection."
 msgstr ""
 
@@ -642,6 +648,9 @@ msgid "Sidebar"
 msgstr ""
 
 msgid "Video"
+msgstr ""
+
+msgid "Updates"
 msgstr ""
 
 msgid "The remote desktop can read what is copied here"
@@ -1197,6 +1206,96 @@ msgid "{name} deleted"
 msgstr ""
 
 msgid "Undo"
+msgstr ""
+
+msgid "OK"
+msgstr ""
+
+msgid "Mote {version} is available"
+msgstr ""
+
+msgid "Update Available"
+msgstr ""
+
+msgid "You have {old}."
+msgstr ""
+
+msgid "Install it with Software, or in a terminal:"
+msgstr ""
+
+msgid "Skip This Version"
+msgstr ""
+
+msgid "Later"
+msgstr ""
+
+msgid "Copy Command"
+msgstr ""
+
+msgid "Update"
+msgstr ""
+
+msgid "Updating to {version}"
+msgstr ""
+
+msgid "Updating Mote"
+msgstr ""
+
+msgid "Hide"
+msgstr ""
+
+msgid "Updated to {version}"
+msgstr ""
+
+msgid "Restart to use it."
+msgstr ""
+
+msgid "Restart to Update"
+msgstr ""
+
+msgid "A newer version of Mote is installed. Restart to use it."
+msgstr ""
+
+msgid "Open sessions are disconnected."
+msgstr ""
+
+msgid "Restart Now"
+msgstr ""
+
+msgid "Update Available…"
+msgstr ""
+
+msgid "Updating…"
+msgstr ""
+
+msgid "Restart to Update…"
+msgstr ""
+
+msgid "Check for Updates…"
+msgstr ""
+
+msgid "Could not restart. Quit and open Mote again to use the new version."
+msgstr ""
+
+msgid "Mote Is Up to Date"
+msgstr ""
+
+msgid "Version {version} is the newest."
+msgstr ""
+
+msgid "Could Not Check for Updates"
+msgstr ""
+
+msgid "Mote is updated"
+msgstr ""
+
+msgid "Restart…"
+msgstr ""
+
+msgid "Software, or flatpak update in a terminal, can install it instead."
+msgstr ""
+
+msgid "Could Not Update"
 msgstr ""
 
 msgid "Edit Group"

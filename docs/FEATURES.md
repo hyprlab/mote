@@ -106,4 +106,7 @@ The full list. The [README](../README.md) carries a shorter one, and
 - **Linux:** Flatpak, Fedora and Debian packages and AppImages, on x86_64
   and aarch64 ([Installing](INSTALLING.md)).
 - **macOS:** an app for Macs with Apple silicon, from the same code.
+- **Updates:** a newer version shows as an icon in the rail. The Flatpak, the
+  AppImage and the macOS app install it from there; the Fedora and Debian
+  packages say how. The checks can be turned off.
 - **Translations:** French and Italian so far ([Credits](CREDITS.md)).

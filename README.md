@@ -92,8 +92,10 @@ downloads and the beta channel are covered in
 Mote sends no telemetry or analytics. Passwords are kept in the desktop's
 Secret Service (GNOME Keyring or KWallet), or the Keychain on macOS, never in
 the connection files. Scan Network contacts the local network only when you
-ask, Cisco's OpenH264 is downloaded only from Settings, and the macOS app asks
-before it checks for updates on its own.
+ask, and Cisco's OpenH264 is downloaded only from Settings. Mote looks for newer
+versions of itself on mote.hyprlab.co, sending nothing about you or your
+connections: on Linux until you turn that off in Settings, and on macOS only if
+you allow it when asked.
 
 ## AI notice
 

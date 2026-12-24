@@ -54,6 +54,19 @@ pub(crate) fn finish_quitting() {
     gtk::glib::MainContext::default().wakeup();
 }
 
+/// Whether Mote looks for updates on its own, or None where it can't: a
+/// build from source, and a macOS build without Sparkle. macOS keeps the
+/// answer in Sparkle's setting, GNOME in Mote's.
+pub(crate) fn checks_for_updates(settings: &crate::config::Settings) -> Option<bool> {
+    #[cfg(target_os = "macos")]
+    {
+        let _ = settings;
+        crate::macos::updates::automatic()
+    }
+    #[cfg(not(target_os = "macos"))]
+    crate::updates::Install::detect().map(|_| settings.check_updates)
+}
+
 /// Fullscreen for the session in the window.
 pub(crate) fn fullscreen_for_session(window: &impl IsA<gtk::Window>) {
     #[cfg(target_os = "macos")]

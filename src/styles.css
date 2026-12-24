@@ -187,6 +187,12 @@ row.other-address.drop-below:drop(active) {
   box-shadow: 0 0 0 2px @sidebar_bg_color;
 }
 
+/* The update indicator above Settings: the accent, so it is seen without
+   calling out, as in Hylki. */
+.rail-update {
+  color: @accent_color;
+}
+
 .rail-rule {
   min-height: 1px;
   margin: 4px 12px 0 12px;

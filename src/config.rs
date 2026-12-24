@@ -119,6 +119,13 @@ pub(crate) struct Settings {
     /// text: one that no longer reads as a network is left out, not an error
     /// that would set aside all of this file.
     pub(crate) scan_networks: Vec<String>,
+    /// Look for a newer Mote once a day. macOS has Sparkle's own setting
+    /// for it instead.
+    pub(crate) check_updates: bool,
+    /// The version Skip This Version was chosen for: nothing shows it
+    /// again, though Check for Updates still offers it.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub(crate) skipped_update: String,
     /// The About window's height, as it was left.
     pub(crate) about_height: i32,
     pub(crate) window: WindowState,
@@ -157,6 +164,8 @@ impl Default for Settings {
             clipboard_notice: true,
             decoder: None,
             scan_networks: Vec::new(),
+            check_updates: true,
+            skipped_update: String::new(),
             about_height: 740,
             window: WindowState::default(),
         }

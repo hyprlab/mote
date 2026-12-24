@@ -19,13 +19,18 @@ pub(super) fn build(
     settings: &Settings,
     sender: &ComponentSender<Preferences>,
 ) -> Vec<(&'static str, adw::PreferencesPage)> {
-    vec![
+    let mut pages = vec![
         ("defaults", defaults(settings, sender)),
         ("appearance", appearance(settings, sender)),
         ("sessions", sessions(settings, sender)),
         ("sidebar", sidebar(settings, sender)),
         ("video", super::video::page(settings, sender)),
-    ]
+    ];
+    // Only for a copy that Mote can look for updates of.
+    if let Some(on) = crate::platform::checks_for_updates(settings) {
+        pages.push(("updates", updates(on, sender)));
+    }
+    pages
 }
 
 fn page_with(groups: &[&adw::PreferencesGroup]) -> adw::PreferencesPage {
@@ -316,6 +321,18 @@ fn sidebar(settings: &Settings, sender: &ComponentSender<Preferences>) -> adw::P
     avatars.connect_active_notify(move |r| out.emit(PrefChange::ShowAvatars(r.is_active())));
     group.add(&avatars);
 
+    page_with(&[&group])
+}
+
+fn updates(on: bool, sender: &ComponentSender<Preferences>) -> adw::PreferencesPage {
+    let group = adw::PreferencesGroup::new();
+    let check = adw::SwitchRow::new();
+    check.set_title(&i18n("Check for Updates"));
+    check.set_subtitle(&i18n("Looks on mote.hyprlab.co"));
+    check.set_active(on);
+    let out = sender.output_sender().clone();
+    check.connect_active_notify(move |r| out.emit(PrefChange::CheckUpdates(r.is_active())));
+    group.add(&check);
     page_with(&[&group])
 }
 

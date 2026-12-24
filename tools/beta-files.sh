@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Make what the beta app has in place of the stable app's files: its launcher,
-# metainfo, symbolic icon and Flatpak manifest. They are made from the stable
+# metainfo, restart service, symbolic icon and Flatpak manifest. They are made from the stable
 # ones for every beta build rather than kept beside them, so the two can't
 # drift apart, and aren't committed.
 #
@@ -21,6 +21,8 @@ sed -e 's|<name>Mote</name>|<name>Mote (beta)</name>|' \
     -e "s|$STABLE.desktop|$BETA.desktop|" \
     "data/$STABLE.metainfo.xml" > "data/$BETA.metainfo.xml"
 
+sed -e "s/$STABLE/$BETA/g" "data/$STABLE.Restart.service" > "data/$BETA.Restart.service"
+
 cp "data/icons/hicolor/symbolic/apps/$STABLE-symbolic.svg" \
     "data/icons/hicolor/symbolic/apps/$BETA-symbolic.svg"
 
@@ -37,3 +39,4 @@ grep -q -- '--features beta' "$BETA.yml"
 grep -q "^id: $BETA$" "$BETA.yml"
 grep -q '^Name=Mote (beta)$' "data/$BETA.desktop"
 grep -q "<id>$BETA</id>" "data/$BETA.metainfo.xml"
+grep -q "^Name=$BETA.Restart$" "data/$BETA.Restart.service"

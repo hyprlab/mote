@@ -24,7 +24,7 @@ impl AppModel {
         crate::platform::present(prefs.widget());
     }
 
-    pub(super) fn apply_pref(&mut self, change: PrefChange) {
+    pub(super) fn apply_pref(&mut self, change: PrefChange, sender: &ComponentSender<Self>) {
         let mut redetail = false;
         let s = &mut self.settings;
         let relist = match change {
@@ -130,6 +130,10 @@ impl AppModel {
             PrefChange::Decoder(source) => {
                 s.decoder = source;
                 crate::rdp::h264::choose(source);
+                false
+            }
+            PrefChange::CheckUpdates(on) => {
+                self.set_update_checks(on, sender);
                 false
             }
         };

@@ -1,9 +1,12 @@
 //! The window's actions, the menus that name them, and their shortcuts.
 
+use std::cell::RefCell;
+
 use adw::prelude::*;
 use gtk::{gio, glib};
 use relm4::prelude::*;
 
+use super::updates::UpdateMsg;
 use super::{AppModel, AppMsg};
 use crate::config::SortOrder;
 use crate::i18n::i18n;
@@ -26,6 +29,7 @@ const ACTIONS: &[(&str, &[&str])] = &[
     ("search", &["<Control>f"]),
     ("settings", &["<Control>comma"]),
     ("shortcuts", &["<Control>question"]),
+    ("updates", &[]),
     ("about", &[]),
 ];
 
@@ -44,6 +48,7 @@ fn message(action: &str) -> AppMsg {
         "search" => AppMsg::FocusSearch,
         "settings" => AppMsg::OpenSettings,
         "shortcuts" => AppMsg::Shortcuts,
+        "updates" => AppMsg::Update(UpdateMsg::Show),
         _ => AppMsg::About,
     }
 }
@@ -169,7 +174,7 @@ fn item(label: &str, action: &str, accel: Option<&str>) -> gio::MenuItem {
 /// The burger menu above the sidebar, in Hylki's order: Settings first,
 /// then what the app does, then About, and Quit on its own. On macOS the
 /// app menu in the menu bar has Settings, About and Quit.
-pub(super) fn main_menu() -> gio::Menu {
+pub(super) fn main_menu(help: &HelpMenu) -> gio::Menu {
     let mac = cfg!(target_os = "macos");
     let menu = gio::Menu::new();
     if !mac {
@@ -182,22 +187,57 @@ pub(super) fn main_menu() -> gio::Menu {
         menu.append_section(None, &settings);
     }
     menu.append_section(None, &import_menu());
-    let help = gio::Menu::new();
-    help.append_item(&item(
-        &i18n("Keyboard Shortcuts"),
-        "win.shortcuts",
-        Some("<Control>question"),
-    ));
-    if !mac {
-        help.append(Some(&i18n("About Mote")), Some("win.about"));
-    }
-    menu.append_section(None, &help);
+    menu.append_section(None, &help.menu);
     if !mac {
         let quit = gio::Menu::new();
         quit.append_item(&item(&i18n("Quit"), "app.quit", Some("<Control>q")));
         menu.append_section(None, &quit);
     }
     menu
+}
+
+/// The main menu's section on Mote itself, whose entry for updates follows
+/// where an update stands.
+pub(super) struct HelpMenu {
+    menu: gio::Menu,
+    update: RefCell<Option<String>>,
+}
+
+impl HelpMenu {
+    pub(super) fn new() -> Self {
+        let help = Self {
+            menu: gio::Menu::new(),
+            update: RefCell::default(),
+        };
+        help.fill();
+        help
+    }
+
+    /// The updates entry's label, or None for no entry. Only a new label
+    /// makes the menu again, which may be open.
+    #[cfg(not(target_os = "macos"))]
+    pub(super) fn show_update(&self, label: Option<String>) {
+        if *self.update.borrow() != label {
+            self.update.replace(label);
+            self.fill();
+        }
+    }
+
+    fn fill(&self) {
+        self.menu.remove_all();
+        self.menu.append_item(&item(
+            &i18n("Keyboard Shortcuts"),
+            "win.shortcuts",
+            Some("<Control>question"),
+        ));
+        if let Some(label) = self.update.borrow().as_deref() {
+            self.menu.append(Some(label), Some("win.updates"));
+        }
+        if !cfg!(target_os = "macos") {
+            self.menu
+                .append(Some(&i18n("About Mote")), Some("win.about"));
+        }
+    }
 }
 
 /// The sort button's menu.

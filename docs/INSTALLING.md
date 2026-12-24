@@ -6,6 +6,12 @@ all keep connections, settings and passwords in the same place, so moving from
 one to another loses nothing. The [macOS app](#macos) is for Macs with Apple
 silicon.
 
+Mote looks for a newer version of itself, and shows an icon above Settings at
+the foot of the rail when there is one. The Flatpak and the AppImage install
+it from there and restart; for the RPM and the DEB the icon gives the command
+to run. Settings > Updates turns the checks off, and a copy built from source
+or packaged by a distribution makes none.
+
 ## Flatpak (recommended)
 
 Works on any distribution. Installing from the signed repository picks the
@@ -91,7 +97,9 @@ chmod +x Mote-x86_64.AppImage
 
 On ARM, the file is `Mote-aarch64.AppImage`. Each release carries both as well.
 
-Each AppImage knows where its updates come from: add it to
+Mote updates the AppImage itself: it downloads the new one, checks it and puts
+it in the old one's place. Other tools can do it too, as each AppImage knows
+where its updates come from: add it to
 [Gear Lever](https://flathub.org/apps/it.mijorus.gearlever) or
 AppImageLauncher, or run `appimageupdatetool` on it, and it fetches only the
 parts that changed.
@@ -113,7 +121,8 @@ malware, and offers only to move it to the Trash. To open it anyway, once:
 
 From then on it opens like any other app, and updates itself: at its second
 launch it asks whether to check for updates on its own, and Mote > Check for
-Updates checks at once. An update installs without macOS asking again.
+Updates checks at once. A version it found on its own shows as an icon above
+Settings, as on Linux. An update installs without macOS asking again.
 Passwords are kept in the Keychain. The first time a session takes the
 keyboard, macOS asks to give Mote the Accessibility permission, which keeps
 Command-Tab and macOS's other shortcuts for the remote desktop

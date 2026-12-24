@@ -81,14 +81,14 @@ msgstr "À propos de {name}"
 msgid "Settings"
 msgstr "Paramètres"
 
+msgid "Quit"
+msgstr "Quitter"
+
 msgid "Keyboard Shortcuts"
 msgstr "Raccourcis clavier"
 
 msgid "About Mote"
 msgstr "À propos de Mote"
-
-msgid "Quit"
-msgstr "Quitter"
 
 msgid "Name"
 msgstr "Nom"
@@ -228,7 +228,7 @@ msgstr "{file} n’a pas pu être enregistré"
 msgid "Default"
 msgstr ""
 
-msgid "Check for Updates…"
+msgid "The Mote repository is turned off on this computer."
 msgstr ""
 
 #, fuzzy
@@ -621,6 +621,12 @@ msgstr "Afficher les adresses"
 msgid "Show Account Avatars"
 msgstr "Afficher les avatars de compte"
 
+msgid "Check for Updates"
+msgstr ""
+
+msgid "Looks on mote.hyprlab.co"
+msgstr ""
+
 msgid "Changes apply to the next connection."
 msgstr "Les modifications s’appliquent à la prochaine connexion."
 
@@ -670,6 +676,9 @@ msgstr "Barre latérale"
 
 msgid "Video"
 msgstr "Vidéo"
+
+msgid "Updates"
+msgstr ""
 
 msgid "The remote desktop can read what is copied here"
 msgstr "Le bureau distant peut lire ce qui est copié ici"
@@ -1287,6 +1296,104 @@ msgstr ""
 
 msgid "Undo"
 msgstr ""
+
+msgid "OK"
+msgstr ""
+
+msgid "Mote {version} is available"
+msgstr ""
+
+#, fuzzy
+msgid "Update Available"
+msgstr "Meilleur disponible"
+
+msgid "You have {old}."
+msgstr ""
+
+msgid "Install it with Software, or in a terminal:"
+msgstr ""
+
+msgid "Skip This Version"
+msgstr ""
+
+msgid "Later"
+msgstr ""
+
+#, fuzzy
+msgid "Copy Command"
+msgstr "Commandes"
+
+msgid "Update"
+msgstr ""
+
+#, fuzzy
+msgid "Updating to {version}"
+msgstr "Nouveautés de la version {version}"
+
+msgid "Updating Mote"
+msgstr ""
+
+msgid "Hide"
+msgstr ""
+
+#, fuzzy
+msgid "Updated to {version}"
+msgstr "Nouveautés de la version {version}"
+
+msgid "Restart to use it."
+msgstr ""
+
+msgid "Restart to Update"
+msgstr ""
+
+msgid "A newer version of Mote is installed. Restart to use it."
+msgstr ""
+
+msgid "Open sessions are disconnected."
+msgstr ""
+
+msgid "Restart Now"
+msgstr ""
+
+#, fuzzy
+msgid "Update Available…"
+msgstr "Meilleur disponible"
+
+#, fuzzy
+msgid "Updating…"
+msgstr "Analyse en cours…"
+
+msgid "Restart to Update…"
+msgstr ""
+
+msgid "Check for Updates…"
+msgstr ""
+
+msgid "Could not restart. Quit and open Mote again to use the new version."
+msgstr ""
+
+msgid "Mote Is Up to Date"
+msgstr ""
+
+msgid "Version {version} is the newest."
+msgstr ""
+
+#, fuzzy
+msgid "Could Not Check for Updates"
+msgstr "Connexion impossible"
+
+msgid "Mote is updated"
+msgstr ""
+
+msgid "Restart…"
+msgstr ""
+
+msgid "Software, or flatpak update in a terminal, can install it instead."
+msgstr ""
+
+#, fuzzy
+msgid "Could Not Update"
+msgstr "Connexion impossible"
 
 #, fuzzy
 msgid "Edit Group"
