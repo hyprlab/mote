@@ -4,6 +4,16 @@ A remote desktop client for GNOME, for Linux machines that run GNOME Remote
 Desktop, xrdp, KRdp or a VNC server, and for Macs. Each section below is
 what a release brought; the detail is in the commit history.
 
+## What's new in 1.9.0
+
+### New features:
+
+- An icon in the rail when a newer Mote is out
+- Updates installed from the app in the Flatpak and the AppImage
+- Fixed resolution for a session with presets or a custom size
+- Resolution changed from the session's menu while connected
+- Custom resolutions imported from Remmina and `.rdp` and `.vnc` files
+
 ## What's new in 1.8.1
 
 ### Fixes:
