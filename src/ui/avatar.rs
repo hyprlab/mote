@@ -10,7 +10,7 @@ mod picker;
 #[rustfmt::skip]
 mod pixelbot;
 
-pub(crate) use picker::{Choice, picker};
+pub(crate) use picker::{Choice, choose_image, picker};
 
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;

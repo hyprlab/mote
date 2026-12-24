@@ -172,7 +172,7 @@ fn rule() -> gtk::Separator {
 
 fn circle(group: &Group, letters: &str) -> Circle {
     let face = GroupCircle::new(CIRCLE);
-    face.show(letters, &group.color, &group.picture);
+    face.show(letters, group);
     let dot = gtk::Box::new(gtk::Orientation::Horizontal, 0);
     dot.add_css_class("rail-dot");
     dot.set_halign(gtk::Align::End);

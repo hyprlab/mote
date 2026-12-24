@@ -10,8 +10,8 @@ use serde::{Deserialize, Serialize};
 use crate::connection::Connection;
 use crate::i18n::i18n;
 
-/// The colors offered for a group, from the GNOME palette; each new group
-/// takes the next one not in use.
+/// The colors offered for a group, from the GNOME palette, beside one of the
+/// user's own; each new group takes the next one not in use.
 pub(crate) const PALETTE: [&str; 10] = [
     "#3584e4", "#2190a4", "#3a944a", "#c88800", "#ed5b00", "#e62d42", "#d56199", "#9141ac",
     "#6f8396", "#986a44",
@@ -26,10 +26,14 @@ pub(crate) struct Group {
     #[serde(rename = "default", skip_serializing_if = "std::ops::Not::not")]
     pub(crate) is_default: bool,
     pub(crate) color: String,
-    /// An emoji shown in place of its initials, by the name its image is
-    /// kept under (see `ui::avatar`); empty for none.
+    /// An emoji or an image shown in place of its initials, by the name it
+    /// is kept under (see `ui::avatar`); empty for none.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub(crate) picture: String,
+    /// The picture is an image of the user's, which fills the circle. An
+    /// emoji sits on the color.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) fills: bool,
 }
 
 impl Group {

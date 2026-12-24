@@ -81,8 +81,8 @@ The full list. The [README](../README.md) carries a shorter one, and
 - **Settings per connection** with defaults that suit a Linux RDP or VNC
   server, and New Connection Defaults in Settings.
 - **Groups:** a rail beside the connection list shows one group at a time,
-  each with a color, and initials or an emoji. Connections and groups are
-  moved by dragging.
+  each with a color, and initials, an emoji or an image. Connections and
+  groups are moved by dragging.
 - **Quick Connect:** a session to an address without a saved connection,
   which can be saved while the session is open.
 - **Avatars:** a robot, an image or an emoji for each connection.

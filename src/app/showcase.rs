@@ -220,6 +220,18 @@ impl AppModel {
                 Err(e) => tracing::error!("showcase: {e}"),
             }
         }
+        // GTK's own dialogs, for a color or a file.
+        if let Some(dialog) = gtk::Window::list_toplevels()
+            .into_iter()
+            .filter_map(|w| w.downcast::<gtk::Window>().ok())
+            .find(|w| w.is_visible() && w.is_modal())
+        {
+            let path = path.replace(".png", "-dialog.png");
+            match capture(dialog.upcast_ref(), &path) {
+                Ok(()) => tracing::info!("showcase: wrote {path}"),
+                Err(e) => tracing::error!("showcase: {e}"),
+            }
+        }
         // A session's Connection Info window.
         if let Some(info) = gtk::Window::list_toplevels()
             .into_iter()

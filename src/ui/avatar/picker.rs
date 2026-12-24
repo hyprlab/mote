@@ -142,7 +142,11 @@ pub(crate) fn picker(id: &str, choice: &Rc<RefCell<Choice>>) -> gtk::Widget {
         let (choice, show, button) = (choice.clone(), show.clone(), button.clone());
         move |widget| {
             button.popdown();
-            choose_image(widget, choice.clone(), show.clone());
+            let (choice, show) = (choice.clone(), show.clone());
+            choose_image(widget, move |name| {
+                choice.borrow_mut().take_picture(name);
+                show();
+            });
         }
     });
     let emoji = gtk::Button::with_label(&i18n("Choose Emoji…"));
@@ -199,8 +203,8 @@ pub(crate) fn picker(id: &str, choice: &Rc<RefCell<Choice>>) -> gtk::Widget {
     overlay.upcast()
 }
 
-/// Ask for an image, and keep a copy of it as the connection's picture.
-fn choose_image(widget: &gtk::Button, choice: Rc<RefCell<Choice>>, show: Rc<dyn Fn()>) {
+/// Ask for an image, and keep a copy of it, whose name `kept` gets.
+pub(crate) fn choose_image(widget: &gtk::Button, kept: impl Fn(String) + 'static) {
     let images = gtk::FileFilter::new();
     images.set_name(Some(&i18n("Images")));
     images.add_mime_type("image/*");
@@ -219,10 +223,7 @@ fn choose_image(widget: &gtk::Button, choice: Rc<RefCell<Choice>>, show: Rc<dyn 
         };
         glib::spawn_future_local(async move {
             match import_picture(path).await {
-                Ok(name) => {
-                    choice.borrow_mut().take_picture(name);
-                    show();
-                }
+                Ok(name) => kept(name),
                 Err(e) => tracing::warn!("keeping the chosen picture: {e}"),
             }
         });

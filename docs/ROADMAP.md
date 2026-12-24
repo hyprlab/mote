@@ -146,6 +146,8 @@ relm4 on GTK 4 and libadwaita, gettext for translations, tracing for logs.
   address without a saved connection. It is listed while its session is open,
   is never written to disk, and keeps its password in memory alone. Save
   Connection on its row opens the editor on it.
+- A group's color from the palette or one of the user's own, and an image in
+  place of its initials, kept as a copy like a connection's.
 - An emoji as a connection's avatar or a group's. The picker is built when it
   is opened and freed when it closes, the emoji font with it, and the one
   picked is kept as an image, so that showing it never loads the font.

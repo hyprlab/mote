@@ -306,6 +306,14 @@ button.swatch:checked {
   box-shadow: inset 0 0 0 2px currentColor;
 }
 
+/* Any other color. */
+.swatch-any {
+  min-width: 24px;
+  min-height: 24px;
+  border-radius: 9999px;
+  background-image: conic-gradient(#e62d42, #ed5b00, #c88800, #3a944a, #2190a4, #3584e4, #9141ac, #d56199, #e62d42);
+}
+
 /* A command to run on the server, in the advice on H.264. */
 .h264-command {
   padding: 6px 6px 6px 12px;

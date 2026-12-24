@@ -1,4 +1,4 @@
-//! A group's circle: its color, with its initials or an emoji. The letters
+//! A group's circle: its color, with its initials, an emoji or an image. The letters
 //! are centered by their ink: a label centers their line, in which a lone
 //! "J" or "T" drifts to one side.
 
@@ -9,13 +9,35 @@ use gtk::prelude::*;
 use gtk::subclass::widget::{WidgetClassExt, WidgetImpl};
 use gtk::{gdk, glib, graphene, gsk, pango};
 
-use crate::groups::PALETTE;
+use crate::groups::{Group, PALETTE};
 use crate::ui::avatar::load_picture;
 
 /// How much of the circle the letters' size is.
 const LETTERS: f32 = 0.40;
 /// How much of it an emoji's image takes, which has some room of its own.
 const EMOJI: f32 = 0.72;
+/// The luminance past which white letters are lost on a color. Those of the
+/// palette are well under it.
+const PALE: f32 = 0.5;
+
+/// White, or on a color too pale for it, near black.
+fn letters_on(color: gdk::RGBA) -> gdk::RGBA {
+    let linear = |c: f32| {
+        if c <= 0.04045 {
+            c / 12.92
+        } else {
+            ((c + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    let luminance = 0.2126 * linear(color.red())
+        + 0.7152 * linear(color.green())
+        + 0.0722 * linear(color.blue());
+    if luminance > PALE {
+        gdk::RGBA::new(0.0, 0.0, 0.0, 0.8)
+    } else {
+        gdk::RGBA::WHITE
+    }
+}
 
 mod imp {
     use super::*;
@@ -26,6 +48,8 @@ mod imp {
         pub(super) color: Cell<Option<gdk::RGBA>>,
         pub(super) letters: RefCell<String>,
         pub(super) picture: RefCell<Option<gdk::Texture>>,
+        /// The picture fills the circle.
+        pub(super) fills: Cell<bool>,
     }
 
     #[glib::object_subclass]
@@ -57,8 +81,15 @@ mod imp {
             let area = graphene::Rect::new(x, y, size, size);
             snapshot.push_rounded_clip(&gsk::RoundedRect::from_rect(area, size / 2.0));
             snapshot.append_color(&color, &area);
+            let picture = self.picture.borrow();
+            if let Some(image) = picture.as_ref().filter(|_| self.fills.get()) {
+                // Kept as a square. Where it is clear, the color shows.
+                snapshot.append_scaled_texture(image, gsk::ScalingFilter::Trilinear, &area);
+                snapshot.pop();
+                return;
+            }
             snapshot.pop();
-            if let Some(picture) = self.picture.borrow().as_ref() {
+            if let Some(picture) = picture.as_ref() {
                 let side = size * EMOJI;
                 let edge = (size - side) / 2.0;
                 snapshot.append_scaled_texture(
@@ -81,7 +112,7 @@ mod imp {
                 x + (size - ink.width() as f32) / 2.0 - ink.x() as f32,
                 y + (size - ink.height() as f32) / 2.0 - ink.y() as f32,
             ));
-            snapshot.append_layout(&layout, &gdk::RGBA::WHITE);
+            snapshot.append_layout(&layout, &letters_on(color));
         }
     }
 }
@@ -101,19 +132,37 @@ impl GroupCircle {
         circle
     }
 
-    /// `letters` on `color`, or the emoji kept as `picture` when there is
+    /// `letters` on the group's color, or its emoji or image when there is
     /// one.
-    pub(crate) fn show(&self, letters: &str, color: &str, picture: &str) {
+    pub(crate) fn show(&self, letters: &str, group: &Group) {
         let imp = self.imp();
         imp.letters.replace(letters.to_owned());
         // A color written by hand may not read as one.
-        let color = gdk::RGBA::parse(color).or_else(|_| gdk::RGBA::parse(PALETTE[0]));
+        let color = gdk::RGBA::parse(&group.color).or_else(|_| gdk::RGBA::parse(PALETTE[0]));
         imp.color.set(color.ok());
         imp.picture.replace(
-            Some(picture)
+            Some(group.picture.as_str())
                 .filter(|p| !p.is_empty())
                 .and_then(load_picture),
         );
+        imp.fills.set(group.fills);
         self.queue_draw();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn letters_are_white_but_on_pale_colors() {
+        let on = |color: &str| letters_on(gdk::RGBA::parse(color).unwrap());
+        for color in PALETTE {
+            assert_eq!(on(color), gdk::RGBA::WHITE, "{color}");
+        }
+        assert_eq!(on("#000000"), gdk::RGBA::WHITE);
+        for pale in ["#ffffff", "#f6d32d", "#99c1f1"] {
+            assert_ne!(on(pale), gdk::RGBA::WHITE, "{pale}");
+        }
     }
 }

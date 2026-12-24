@@ -1295,6 +1295,14 @@ msgstr ""
 msgid "Edit Group"
 msgstr "Nessun gruppo"
 
+#, fuzzy
+msgid "Remove Emoji"
+msgstr "Rimuovi"
+
+#, fuzzy
+msgid "Remove Image"
+msgstr "Rimuovi {name}"
+
 msgid "Blue"
 msgstr ""
 
@@ -1326,12 +1334,16 @@ msgstr ""
 msgid "Brown"
 msgstr ""
 
+#, fuzzy
+msgid "Custom Color"
+msgstr "Personalizzato"
+
 msgid "Emoji"
 msgstr ""
 
 #, fuzzy
-msgid "Remove Emoji"
-msgstr "Rimuovi"
+msgid "Image"
+msgstr "Immagini"
 
 msgid "Scan Again"
 msgstr "Scansiona di nuovo"
