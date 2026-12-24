@@ -17,6 +17,7 @@ mod monitors;
 mod pages;
 mod pushed;
 mod resize_help;
+mod size;
 
 pub(crate) use clipboard::fetched_files;
 pub(crate) use display::device_scale;
@@ -33,6 +34,7 @@ use crate::config;
 use crate::connection::{Connection, Scaling};
 use crate::i18n::{i18n, i18n_f};
 use crate::remote::{self, Ending, Event};
+use crate::resolution::Resolution;
 use crate::secrets::{self, Password, Secret};
 use display::Display;
 
@@ -106,6 +108,10 @@ pub(crate) struct Session {
     /// window's.
     fullscreen_pending: bool,
     scaling: Scaling,
+    /// The desktop's fixed resolution; None follows the window.
+    resolution: Option<Resolution>,
+    /// The session menu's actions, under `session.`.
+    actions: gtk::gio::SimpleActionGroup,
     /// Counts size changes, so only the last of a quick run is sent.
     resizes: u32,
     display: Display,
@@ -177,6 +183,8 @@ pub(crate) enum SessionInput {
     /// may refuse.
     FullscreenWaited,
     SetScaling(Scaling),
+    /// Set the desktop to this resolution, or None to follow the window.
+    SetResolution(Option<Resolution>),
     SetGrab(bool),
     /// Whether the header moves the desktop down, from Settings.
     SetHeaderPushes(bool),
@@ -225,8 +233,12 @@ pub(crate) enum SessionOutput {
     Stopped(String),
     Closed(String),
     ToggleSidebar,
-    /// The scaling mode was changed, to be kept.
-    Scaling(String, Scaling),
+    /// The scaling mode or the resolution was changed, to be kept.
+    Size {
+        id: String,
+        scaling: Scaling,
+        resolution: Option<Resolution>,
+    },
     /// View-only was turned on or off, to be kept.
     ViewOnly(String, bool),
     /// The connection's clipboard notice was shown, not to show again.
@@ -399,7 +411,9 @@ impl Component for Session {
             pushed: pushed::Pushed::default(),
             watched: None,
             fullscreen_pending: connection.fullscreen,
-            scaling: connection.scaling,
+            scaling: connection.scaling.with(connection.fixed_resolution()),
+            resolution: connection.fixed_resolution(),
+            actions: gtk::gio::SimpleActionGroup::new(),
             resizes: 0,
             display: Display::default(),
             spread: None,
@@ -416,20 +430,14 @@ impl Component for Session {
             clipboard_notice: init.clipboard_notice,
             stack: gtk::Stack::new(),
             toasts: adw::ToastOverlay::new(),
-            menu: controls::menu(false),
+            menu: controls::menu(false, &connection),
             info: info::Info::new(
                 info::Facts::new(&connection, &connection.address()),
                 &connection.name,
             ),
             connection,
         };
-        controls::install_actions(
-            &root,
-            &sender,
-            model.scaling,
-            init.grab,
-            model.connection.view_only,
-        );
+        controls::install_actions(&root, &sender, &model, init.grab);
         model.display.set_mode(model.scaling);
         model.display.set_grab(init.grab);
         model.display.set_view_only(model.connection.view_only);
@@ -582,7 +590,7 @@ impl Component for Session {
             }
             SessionInput::SetDetached(detached) => {
                 self.detached = detached;
-                self.menu = controls::menu(detached);
+                self.menu = controls::menu(detached, &self.connection);
                 if let Some(button) = session_menu(root) {
                     button.set_menu_model(Some(&self.menu));
                 }
@@ -598,10 +606,18 @@ impl Component for Session {
             }
             SessionInput::ShowInfo => self.info.show(window_of(root).as_ref()),
             SessionInput::SetScaling(scaling) => {
-                self.scaling = scaling;
-                self.display.set_mode(scaling);
-                let _ = sender.output(SessionOutput::Scaling(self.connection.id.clone(), scaling));
-                sender.input(SessionInput::Resized);
+                // Resizing with the window ends a fixed resolution.
+                let resolution = self.resolution.filter(|_| scaling != Scaling::Resize);
+                self.set_size(scaling, resolution, &sender);
+            }
+            SessionInput::SetResolution(resolution) => {
+                // From a fixed resolution back to the window's, it follows it.
+                let scaling = if resolution.is_none() && self.resolution.is_some() {
+                    Scaling::Resize
+                } else {
+                    self.scaling
+                };
+                self.set_size(scaling, resolution, &sender);
             }
             SessionInput::SetGrab(grab) => {
                 self.display.set_grab(grab);
@@ -701,19 +717,8 @@ impl Component for Session {
                 });
             }
             SessionInput::SendSize(resizes) => {
-                if resizes == self.resizes
-                    && self.spread.is_none()
-                    && self.scaling == Scaling::Resize
-                    && (self.page == Page::Desktop || self.unseen)
-                    && let (Some(handle), Some((width, height, scale))) =
-                        (&self.handle, self.desktop_size())
-                {
-                    self.display.set_asked(width, height);
-                    handle.send(remote::Command::Resize {
-                        width: width.into(),
-                        height: height.into(),
-                        scale,
-                    });
+                if resizes == self.resizes {
+                    self.send_size();
                 }
             }
             SessionInput::FullscreenWaited => self.fullscreen_pending = false,
@@ -835,47 +840,6 @@ impl Session {
         {
             crate::platform::leave_fullscreen_for_session(&window);
         }
-    }
-
-    /// A server that answers a resize with a desktop of another size may
-    /// just be slow, so it counts as keeping its size only if it still
-    /// does a few seconds later.
-    fn check_size_kept(&mut self, sender: &ComponentSender<Self>) {
-        if self.display.keeps_size() && !self.size_told && !self.size_checking {
-            self.size_checking = true;
-            let input = sender.input_sender().clone();
-            glib::timeout_add_local_once(std::time::Duration::from_secs(3), move || {
-                input.emit(SessionInput::SizeKept);
-            });
-        }
-    }
-
-    /// The size to ask the server for, in the screen's own pixels, and the
-    /// screen's scale in percent: the room the window has, so that one
-    /// desktop pixel is one screen pixel. `None` until there is a size to
-    /// go by. A session whose page isn't showing has none of its own, and
-    /// takes its window's.
-    fn desktop_size(&self) -> Option<(u16, u16, u32)> {
-        let (w, h) = match (self.stack.width(), window_of(&self.stack)) {
-            (0, Some(window)) if window.width() > 0 => {
-                // Less the header the page would have.
-                (window.width(), window.height() - 46)
-            }
-            (0, _) => return None,
-            (w, _) => (
-                w,
-                self.pushed
-                    .full_height()
-                    .unwrap_or_else(|| self.stack.height()),
-            ),
-        };
-        let device = device_scale(&self.stack);
-        let pixels = |logical: i32| (f64::from(logical) * device).round() as i32;
-        // Servers want an even width, and nothing smaller than 200.
-        let w = (pixels(w).clamp(200, 8192) & !1) as u16;
-        let h = pixels(h).clamp(200, 8192) as u16;
-        let scale = ((device * 100.0).round() as u32).clamp(100, 500);
-        Some((w, h, scale))
     }
 }
 

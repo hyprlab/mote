@@ -233,6 +233,14 @@ Desktop, and resizing against GNOME Remote Login and xrdp, which reopens its
 graphics channel after a resize. Not yet tried: moving a window between
 screens of different scales.
 
+A connection can also have a fixed resolution, a preset or a width and height
+typed in, asked for at 100 % scale and shown scaled to fit or at actual size.
+The session's menu changes it while connected. It is read from and written to
+`.rdp` files, where only a file that turns dynamic resolution off has one, and
+TigerVNC's `.vnc` files, and imported from Remmina's custom resolution. A Mac
+keeps its own size. Tried against a private GNOME Remote Desktop and TigerVNC,
+from the first connection and changed while connected.
+
 ### 5. Clipboard
 
 Text, rich text, images and files in both directions (MS-RDPECLIP), through

@@ -69,9 +69,14 @@ impl AppModel {
             SessionOutput::ToggleSidebar => {
                 self.split.set_show_sidebar(!self.split.shows_sidebar())
             }
-            SessionOutput::Scaling(id, scaling) => {
+            SessionOutput::Size {
+                id,
+                scaling,
+                resolution,
+            } => {
                 if let Some(connection) = self.connections.iter_mut().find(|c| c.id == id) {
                     connection.scaling = scaling;
+                    connection.resolution = resolution;
                     config::save_connections(&self.connections);
                 }
             }

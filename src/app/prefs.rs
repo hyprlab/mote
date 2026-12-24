@@ -62,7 +62,8 @@ impl AppModel {
                 s.default_domain = domain;
                 false
             }
-            PrefChange::DefaultScaling(scaling) => {
+            PrefChange::DefaultSize(resolution, scaling) => {
+                s.default_resolution = resolution;
                 s.default_scaling = scaling;
                 false
             }

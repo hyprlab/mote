@@ -23,6 +23,9 @@ The full list. The [README](../README.md) carries a shorter one, and
   factor, fractional scaling included.
 - **Dynamic resizing:** the remote resolution follows the window with a
   session that allows it, and is scaled to fit where it doesn't.
+- **Fixed resolution:** a session can keep a resolution of its own, a common
+  one or any width and height, whatever size its window has. Chosen per
+  connection, and changed from the session's menu.
 - **Scaling modes:** resize the remote desktop, fit it to the window, or
   show one remote pixel per device pixel, chosen per connection.
 - **Multiple monitors:** fullscreen on all monitors, with a screen per

@@ -12,6 +12,7 @@
 //!   opens the search with that text in it, and `connect:<name>` connects
 //!   to the connection of that name; `detach` and `fullscreen` then do that
 //!   to its session, and `scaling:<resize|fit|actual>` sets its scaling;
+//!   `resolution:<width>x<height>` its resolution, or `resolution:window`;
 //!   `keys:<name>` sends a combination from its Send Keys menu,
 //!   `screenshot` takes a screenshot, `view-only:<1|0>` sets that, `menu`
 //!   opens its menu, `info` its Connection Info window, captured as
@@ -41,6 +42,7 @@ use relm4::prelude::*;
 
 use super::{AppModel, AppMsg};
 use crate::connection::Scaling;
+use crate::resolution::Resolution;
 use crate::ui::preferences::PrefInput;
 use crate::ui::session::SessionInput;
 
@@ -127,9 +129,9 @@ impl AppModel {
                     }
                 }
                 (
-                    name @ ("detach" | "fullscreen" | "scaling" | "keys" | "screenshot"
-                    | "view-only" | "let-go" | "all-monitors" | "info" | "menu"
-                    | "h264-help"),
+                    name @ ("detach" | "fullscreen" | "scaling" | "resolution" | "keys"
+                    | "screenshot" | "view-only" | "let-go" | "all-monitors" | "info"
+                    | "menu" | "h264-help"),
                     argument,
                 ) => {
                     send(AppMsg::ShowcaseSession(format!("{name}:{argument}")));
@@ -170,6 +172,7 @@ impl AppModel {
                 Some(scaling) => SessionInput::SetScaling(scaling),
                 None => return,
             },
+            Some(("resolution", key)) => SessionInput::SetResolution(Resolution::parse(key)),
             Some(("detach", _)) => SessionInput::ToggleDetached,
             Some(("keys", name)) => SessionInput::SendKeys(name.to_owned()),
             Some(("screenshot", _)) => SessionInput::Screenshot,

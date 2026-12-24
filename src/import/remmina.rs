@@ -8,6 +8,7 @@
 use std::path::PathBuf;
 
 use crate::connection::{Connection, Network, Protocol, Quality, VncCodec, split_address};
+use crate::resolution::Resolution;
 
 /// Every directory Remmina may have kept profiles in.
 fn dirs() -> Vec<PathBuf> {
@@ -54,6 +55,7 @@ pub(crate) fn parse(text: &str) -> Option<Connection> {
     let mut server = None;
     let mut quality = None;
     let mut loopback = false;
+    let (mut mode, mut width, mut height, mut scale) = ("", "", "", "");
     for line in text.lines() {
         let line = line.trim();
         if line.starts_with('[') {
@@ -99,6 +101,10 @@ pub(crate) fn parse(text: &str) -> Option<Connection> {
             // Remmina keeps FreeRDP's device option there, such as sys:pulse.
             "microphone" => conn.microphone = !value.is_empty(),
             "sharefolder" => conn.folder = value.to_owned(),
+            "resolution_mode" => mode = value,
+            "resolution_width" => width = value,
+            "resolution_height" => height = value,
+            "scale" => scale = value,
             "viewonly" => conn.view_only = value == "1",
             // 1 is a window; 2, 3 and 4 are its kinds of fullscreen.
             "viewmode" => conn.fullscreen = matches!(value, "2" | "3" | "4"),
@@ -121,6 +127,13 @@ pub(crate) fn parse(text: &str) -> Option<Connection> {
             conn.host = host;
             if let Some(port) = port {
                 conn.port = port;
+            }
+            // Mode 0 is Custom, as is a profile from before there were
+            // modes with a size in it; scale 2 resizes with the window,
+            // which only starts at that size.
+            if matches!(mode, "0" | "" | "-1") && scale != "2" {
+                conn.resolution = Resolution::of(width, height);
+                conn.scaling = conn.scaling.with(conn.resolution);
             }
         }
         Protocol::Vnc => {
@@ -160,6 +173,7 @@ fn from_placeholders(command: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::connection::Scaling;
 
     #[test]
     fn reads_an_rdp_profile() {
@@ -180,6 +194,27 @@ mod tests {
         assert!(!c.clipboard);
         assert!(!c.sound && c.microphone);
         assert_eq!(c.folder, "/home/jo/Shared");
+    }
+
+    #[test]
+    fn reads_a_custom_resolution() {
+        let c = |rest: &str| {
+            let size = "resolution_width=1600\nresolution_height=900";
+            parse(&format!(
+                "[remmina]\nprotocol=RDP\nserver=lab\n{size}\n{rest}\n"
+            ))
+            .unwrap()
+        };
+        let fixed = Some(Resolution::new(1600, 900));
+        assert_eq!(c("resolution_mode=0").resolution, fixed);
+        assert_eq!(c("resolution_mode=0").scaling, Scaling::Fit);
+        assert_eq!(c("").resolution, fixed);
+        // The client's, the window's, and one that follows the window.
+        assert_eq!(c("resolution_mode=1").resolution, None);
+        assert_eq!(c("resolution_mode=2").resolution, None);
+        assert_eq!(c("resolution_mode=0\nscale=2").resolution, None);
+        let none = parse("[remmina]\nprotocol=RDP\nserver=lab\n").unwrap();
+        assert_eq!((none.resolution, none.scaling), (None, Scaling::Resize));
     }
 
     #[test]

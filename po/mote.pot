@@ -347,9 +347,6 @@ msgstr ""
 msgid "After Disconnecting"
 msgstr ""
 
-msgid "Scaling"
-msgstr ""
-
 msgid "Codec"
 msgstr ""
 
@@ -671,6 +668,9 @@ msgstr ""
 msgid "Fullscreen on All Monitors"
 msgstr ""
 
+msgid "Resolution"
+msgstr ""
+
 msgid "Ctrl+Alt+Delete"
 msgstr ""
 
@@ -693,6 +693,9 @@ msgid "Take Screenshot"
 msgstr ""
 
 msgid "Quit {name}"
+msgstr ""
+
+msgid "Match Window"
 msgstr ""
 
 msgid "Screenshots"
@@ -1200,6 +1203,15 @@ msgid "Show"
 msgstr ""
 
 msgid "The screenshot could not be saved"
+msgstr ""
+
+msgid "Width"
+msgstr ""
+
+msgid "Height"
+msgstr ""
+
+msgid "Scaling"
 msgstr ""
 
 msgid "{name} deleted"

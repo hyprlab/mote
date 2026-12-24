@@ -46,7 +46,7 @@ impl Session {
         self.connecting.set_description(None);
         // The desktop is asked for at the page's size, so wait for there to
         // be one, and for the window to have gone fullscreen when it opens so.
-        let size = self.desktop_size().filter(|_| self.fullscreen_settled());
+        let size = self.first_size().filter(|_| self.fullscreen_settled());
         let Some((width, height, scale)) = size else {
             // Polled rather than tied to the page's frame clock, which
             // doesn't run while another connection is showing.
@@ -70,7 +70,7 @@ impl Session {
             protocol: self.connection.protocol,
             allow_unencrypted: self.connection.allow_unencrypted,
             vnc_codec: self.connection.vnc_codec,
-            resize: self.scaling == crate::connection::Scaling::Resize,
+            resize: self.resolution.is_some() || self.scaling == crate::connection::Scaling::Resize,
             host: self.connection.host.clone(),
             port: self.connection.port,
             addresses: self.connection.addresses(),

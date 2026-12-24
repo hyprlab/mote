@@ -44,7 +44,7 @@ pub(crate) struct Target {
     /// VNC: how to ask for the picture.
     pub(crate) vnc_codec: crate::connection::VncCodec,
     /// VNC: ask the server to take `width` and `height` once it says it
-    /// can, as the desktop follows the window. RDP always asks for them.
+    /// can, as the desktop follows the window or has a fixed resolution. RDP always asks for them.
     pub(crate) resize: bool,
     /// Where the connection is going right now.
     pub(crate) host: String,

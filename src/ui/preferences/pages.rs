@@ -9,11 +9,11 @@ use relm4::prelude::*;
 
 use super::{PrefChange, Preferences};
 use crate::config::{ColorScheme, Settings};
-use crate::connection::{Quality, Scaling};
+use crate::connection::{Kind, Quality};
 use crate::i18n::i18n;
 use crate::ui::editor::{quality_cost, quality_label};
 use crate::ui::session::keyboard::LAYOUTS;
-use crate::ui::session::scaling_label;
+use crate::ui::size_rows::SizeRows;
 
 pub(super) fn build(
     settings: &Settings,
@@ -66,16 +66,14 @@ fn defaults(settings: &Settings, sender: &ComponentSender<Preferences>) -> adw::
 
     let display = adw::PreferencesGroup::new();
     display.set_title(&i18n("Display"));
-    let labels: Vec<String> = Scaling::ALL.into_iter().map(scaling_label).collect();
-    let scaling = combo(&i18n("Scaling"), &labels);
-    scaling.set_selected(position(&Scaling::ALL, &settings.default_scaling));
     let out = sender.output_sender().clone();
-    scaling.connect_selected_notify(move |r| {
-        if let Some(scaling) = Scaling::ALL.get(r.selected() as usize) {
-            out.emit(PrefChange::DefaultScaling(*scaling));
-        }
-    });
-    display.add(&scaling);
+    SizeRows::new(
+        Kind::Rdp,
+        settings.default_resolution,
+        settings.default_scaling,
+        move |resolution, scaling| out.emit(PrefChange::DefaultSize(resolution, scaling)),
+    )
+    .add_to(&display);
     let labels: Vec<String> = Quality::ALL.into_iter().map(quality_label).collect();
     let codec = combo(&i18n("Codec"), &labels);
     let out = sender.output_sender().clone();

@@ -12,6 +12,7 @@ use relm4::prelude::*;
 use crate::config::{ColorScheme, Settings, SortOrder};
 use crate::connection::{Quality, Scaling};
 use crate::i18n::{i18n, i18n_noop};
+use crate::resolution::Resolution;
 
 /// A category in the sidebar: the stack page it shows.
 struct SidePage {
@@ -81,7 +82,7 @@ pub(crate) enum PrefChange {
     DefaultPort(u16),
     DefaultUsername(String),
     DefaultDomain(String),
-    DefaultScaling(Scaling),
+    DefaultSize(Option<Resolution>, Scaling),
     DefaultQuality(Quality),
     DefaultClipboard(bool),
     DefaultSound(bool),

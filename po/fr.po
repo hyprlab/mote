@@ -366,9 +366,6 @@ msgstr "Avant la connexion"
 msgid "After Disconnecting"
 msgstr "Après la déconnexion"
 
-msgid "Scaling"
-msgstr "Mise à l’échelle"
-
 msgid "Codec"
 msgstr "Codec"
 
@@ -698,6 +695,9 @@ msgstr "Retourner à la fenêtre principale"
 msgid "Fullscreen on All Monitors"
 msgstr "Plein écran sur tous les moniteurs"
 
+msgid "Resolution"
+msgstr ""
+
 msgid "Ctrl+Alt+Delete"
 msgstr "Ctrl+Alt+Suppr"
 
@@ -720,6 +720,9 @@ msgid "Take Screenshot"
 msgstr "Prendre une capture d’écran"
 
 msgid "Quit {name}"
+msgstr ""
+
+msgid "Match Window"
 msgstr ""
 
 msgid "Screenshots"
@@ -1290,6 +1293,16 @@ msgstr "Afficher"
 
 msgid "The screenshot could not be saved"
 msgstr "La capture d’écran n’a pas pu être enregistrée"
+
+msgid "Width"
+msgstr ""
+
+#, fuzzy
+msgid "Height"
+msgstr "Clair"
+
+msgid "Scaling"
+msgstr "Mise à l’échelle"
 
 msgid "{name} deleted"
 msgstr ""

@@ -2,7 +2,8 @@
 //! other clients write them: one `name:type:value` setting per line.
 //! Settings Mote doesn't have yet are skipped on import and absent on export.
 
-use crate::connection::{Connection, Network, address_text, split_address};
+use crate::connection::{Connection, Network, Scaling, address_text, split_address};
+use crate::resolution::Resolution;
 
 /// The connection in an `.rdp` file, named `name` unless the file says.
 pub(crate) fn parse(bytes: &[u8], name: &str) -> Option<Connection> {
@@ -13,6 +14,7 @@ pub(crate) fn parse(bytes: &[u8], name: &str) -> Option<Connection> {
     };
     let mut port = None;
     let mut gateway_usage = None;
+    let (mut width, mut height, mut dynamic, mut smart) = ("", "", true, true);
     for line in text.lines() {
         let mut parts = line.splitn(3, ':');
         let (Some(key), Some(_kind), Some(value)) = (parts.next(), parts.next(), parts.next())
@@ -38,6 +40,13 @@ pub(crate) fn parse(bytes: &[u8], name: &str) -> Option<Connection> {
             }
             // 1 is a window, 2 fullscreen.
             "screen mode id" => conn.fullscreen = value == "2",
+            "desktopwidth" => width = value,
+            "desktopheight" => height = value,
+            // Without it Windows resizes the desktop with the window, and
+            // the size is only the one to start with.
+            "dynamic resolution" => dynamic = value != "0",
+            // 1 scales the desktop to the window; 0 scrolls it.
+            "smart sizing" => smart = value != "0",
             "redirectclipboard" => conn.clipboard = value != "0",
             // 0 plays here; 1 leaves the sound on the remote machine and 2
             // turns it off, which these servers treat alike.
@@ -48,6 +57,10 @@ pub(crate) fn parse(bytes: &[u8], name: &str) -> Option<Connection> {
             "gatewayusagemethod" => gateway_usage = value.parse::<u32>().ok(),
             _ => {}
         }
+    }
+    if !dynamic && let Some(resolution) = Resolution::of(width, height) {
+        conn.resolution = Some(resolution);
+        conn.scaling = if smart { Scaling::Fit } else { Scaling::Actual };
     }
     // 1 always goes through the gateway, 2 only beyond the local network;
     // Mote has one way, always. 0 and 4 don't use it.
@@ -81,6 +94,13 @@ pub(crate) fn export(conn: &Connection) -> Vec<u8> {
         "screen mode id:i:{}",
         if conn.fullscreen { 2 } else { 1 }
     ));
+    if let Some(Resolution { width, height }) = conn.fixed_resolution() {
+        let smart = conn.scaling != Scaling::Actual;
+        lines.push(format!("desktopwidth:i:{width}"));
+        lines.push(format!("desktopheight:i:{height}"));
+        lines.push("dynamic resolution:i:0".to_owned());
+        lines.push(format!("smart sizing:i:{}", u8::from(smart)));
+    }
     lines.push(format!("connection type:i:{}", conn.network.number()));
     lines.push(format!("redirectclipboard:i:{}", u8::from(conn.clipboard)));
     lines.push(format!("audiomode:i:{}", u8::from(!conn.sound)));
@@ -169,6 +189,26 @@ mod tests {
         assert!(back.fullscreen);
         assert_eq!(back.gateway_server(), Some(("gw.example.com".into(), 443)));
         assert_eq!(back.gateway_username, "CORP\\jo");
+    }
+
+    #[test]
+    fn only_a_static_resolution_is_a_fixed_one() {
+        let c = |rest: &str| {
+            let text =
+                format!("full address:s:box\ndesktopwidth:i:1600\ndesktopheight:i:900\n{rest}");
+            parse(text.as_bytes(), "x").unwrap()
+        };
+        assert_eq!(c("").resolution, None);
+        assert_eq!(c("dynamic resolution:i:1\n").resolution, None);
+        let fixed = c("dynamic resolution:i:0\nsmart sizing:i:0\n");
+        assert_eq!(fixed.resolution, Some(Resolution::new(1600, 900)));
+        assert_eq!(fixed.scaling, Scaling::Actual);
+        let back = parse(&export(&fixed), "x").unwrap();
+        assert_eq!(
+            (back.resolution, back.scaling),
+            (fixed.resolution, fixed.scaling)
+        );
+        assert_eq!(c("dynamic resolution:i:0\n").scaling, Scaling::Fit);
     }
 
     #[test]

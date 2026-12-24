@@ -4,6 +4,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::rdp::server::{Distro, Graphics, Server};
+use crate::resolution::Resolution;
 
 /// The port RDP listens on unless told otherwise.
 pub(crate) const DEFAULT_PORT: u16 = 3389;
@@ -43,6 +44,13 @@ pub(crate) struct Connection {
     /// Unix seconds of the last session, 0 for never.
     pub(crate) last_used: i64,
     pub(crate) scaling: Scaling,
+    /// The desktop's fixed resolution; None follows the window. A version
+    /// of Mote from before this passes over it.
+    #[serde(
+        with = "crate::resolution::text",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub(crate) resolution: Option<Resolution>,
     pub(crate) quality: Quality,
     /// VNC's codec choice, as `quality` is RDP's.
     pub(crate) vnc_codec: VncCodec,
@@ -309,6 +317,7 @@ impl Default for Connection {
             domain: String::new(),
             last_used: 0,
             scaling: Scaling::default(),
+            resolution: None,
             quality: Quality::default(),
             vnc_codec: VncCodec::Best,
             network: Network::default(),
@@ -386,6 +395,11 @@ impl Connection {
     /// password alone, and a Mac an account.
     pub(crate) fn takes_username(&self) -> bool {
         self.kind() != Kind::Vnc
+    }
+
+    /// The resolution its sessions are set to, if any: a Mac keeps its own.
+    pub(crate) fn fixed_resolution(&self) -> Option<Resolution> {
+        self.resolution.filter(|_| self.kind() != Kind::Macos)
     }
 
     pub(crate) fn kind(&self) -> Kind {

@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use crate::connection::{Connection, DEFAULT_PORT, Quality, Scaling};
 use crate::groups::Group;
 use crate::rdp::h264::Source;
+use crate::resolution::Resolution;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -86,6 +87,11 @@ pub(crate) struct Settings {
     pub(crate) default_username: String,
     pub(crate) default_domain: String,
     pub(crate) default_scaling: Scaling,
+    #[serde(
+        with = "crate::resolution::text",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub(crate) default_resolution: Option<Resolution>,
     pub(crate) default_quality: Quality,
     pub(crate) default_clipboard: bool,
     pub(crate) default_sound: bool,
@@ -148,6 +154,7 @@ impl Default for Settings {
             default_username: String::new(),
             default_domain: String::new(),
             default_scaling: Scaling::default(),
+            default_resolution: None,
             default_quality: Quality::default(),
             default_clipboard: false,
             default_sound: true,
@@ -180,6 +187,7 @@ impl Settings {
             username: self.default_username.clone(),
             domain: self.default_domain.clone(),
             scaling: self.default_scaling,
+            resolution: self.default_resolution,
             quality: self.default_quality,
             clipboard: self.default_clipboard,
             sound: self.default_sound,

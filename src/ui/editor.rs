@@ -9,11 +9,12 @@ use adw::prelude::*;
 use relm4::prelude::*;
 
 use crate::connection::{
-    Connection, Kind, Network, Protocol, Quality, Scaling, VncCodec, parse_mac, split_address,
+    Connection, Kind, Network, Protocol, Quality, VncCodec, parse_mac, split_address,
 };
 use crate::i18n::i18n;
 use crate::secrets::{self, Password, Secret};
 use crate::ui::avatar;
+use crate::ui::size_rows::SizeRows;
 
 mod addresses;
 
@@ -63,7 +64,7 @@ struct Rows {
     gateway_host: adw::EntryRow,
     gateway_username: adw::EntryRow,
     gateway_password: adw::PasswordEntryRow,
-    scaling: adw::ComboRow,
+    size: SizeRows,
     quality: adw::ComboRow,
     vnc_codec: adw::ComboRow,
     view_only: adw::SwitchRow,
@@ -204,7 +205,7 @@ impl Component for Editor {
             gateway_host: entry(&i18n("Address"), &c.gateway_host),
             gateway_username: entry(&i18n("User Name"), &c.gateway_username),
             gateway_password: password_entry(&i18n("Password")),
-            scaling: adw::ComboRow::new(),
+            size: SizeRows::new(c.kind(), c.resolution, c.scaling, |_, _| ()),
             quality: adw::ComboRow::new(),
             vnc_codec: adw::ComboRow::new(),
             view_only: adw::SwitchRow::new(),
@@ -231,8 +232,6 @@ impl Component for Editor {
                 .position(|k| *k == c.kind())
                 .unwrap_or_default() as u32,
         );
-        rows.scaling.set_title(&i18n("Scaling"));
-        set_scalings(&rows.scaling, c.kind(), c.scaling);
         let labels: Vec<String> = Quality::ALL.into_iter().map(quality_label).collect();
         let labels: Vec<&str> = labels.iter().map(String::as_str).collect();
         rows.quality.set_title(&i18n("Codec"));
@@ -418,7 +417,7 @@ impl Component for Editor {
         page.add(&account);
         let display = adw::PreferencesGroup::new();
         display.set_title(&i18n("Display"));
-        display.add(&rows.scaling);
+        rows.size.add_to(&display);
         display.add(&rows.quality);
         display.add(&rows.vnc_codec);
         display.add(&rows.view_only);
@@ -563,10 +562,8 @@ impl Component for Editor {
                     group: r.group.group(),
                     username: r.username.text().into(),
                     domain: r.domain.text().into(),
-                    scaling: scalings(kind)
-                        .get(r.scaling.selected() as usize)
-                        .copied()
-                        .unwrap_or_default(),
+                    scaling: r.size.scaling(),
+                    resolution: r.size.resolution(),
                     quality: Quality::ALL
                         .get(r.quality.selected() as usize)
                         .copied()
@@ -704,33 +701,6 @@ pub(super) fn selected_kind(row: &adw::ComboRow) -> Kind {
         .unwrap_or(Kind::Rdp)
 }
 
-/// The ways the remote desktop can meet the window. A Mac keeps its own
-/// size.
-fn scalings(kind: Kind) -> Vec<Scaling> {
-    Scaling::ALL
-        .into_iter()
-        .filter(|s| kind != Kind::Macos || *s != Scaling::Resize)
-        .collect()
-}
-
-/// Offer `kind`'s ways of scaling, with `scaling` chosen where it is one
-/// of them, and otherwise the first.
-fn set_scalings(row: &adw::ComboRow, kind: Kind, scaling: Scaling) {
-    let offered = scalings(kind);
-    let labels: Vec<String> = offered
-        .iter()
-        .map(|s| crate::ui::session::scaling_label(*s))
-        .collect();
-    let labels: Vec<&str> = labels.iter().map(String::as_str).collect();
-    row.set_model(Some(&gtk::StringList::new(&labels)));
-    row.set_selected(
-        offered
-            .iter()
-            .position(|s| *s == scaling)
-            .unwrap_or_default() as u32,
-    );
-}
-
 /// Show only what applies to the protocol chosen, and move the port to
 /// the new protocol's own while it is still the old one's. VNC takes no
 /// domain, none of RDP's codecs or gateway, and shares the clipboard's
@@ -763,18 +733,13 @@ fn follow_protocol(rows: &Rows, kind: Kind) {
         vnc_codec.set_visible(kind == Kind::Vnc);
     };
     show(kind);
-    let (port, scaling, last) = (rows.port.clone(), rows.scaling.clone(), Cell::new(kind));
+    let (port, size, last) = (rows.port.clone(), rows.size.clone(), Cell::new(kind));
     rows.protocol.connect_selected_notify(move |row| {
         let kind = selected_kind(row);
         if port.value() as u16 == last.get().protocol().port() {
             port.set_value(kind.protocol().port().into());
         }
-        // The scaling chosen, kept where the new protocol offers it.
-        let chosen = scalings(last.get())
-            .get(scaling.selected() as usize)
-            .copied()
-            .unwrap_or_default();
-        set_scalings(&scaling, kind, chosen);
+        size.set_kind(kind);
         last.set(kind);
         show(kind);
     });

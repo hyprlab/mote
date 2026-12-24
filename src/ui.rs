@@ -8,3 +8,4 @@ pub(crate) mod preferences;
 pub(crate) mod quick_connect;
 pub(crate) mod scan;
 pub(crate) mod session;
+pub(crate) mod size_rows;

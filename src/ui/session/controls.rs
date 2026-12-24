@@ -9,8 +9,9 @@ use gtk::{gdk, gio, glib};
 use relm4::prelude::*;
 
 use super::{Session, SessionInput, pages::scaling_label};
-use crate::connection::Scaling;
+use crate::connection::{Connection, Kind, Scaling};
 use crate::i18n::{i18n, i18n_f};
+use crate::resolution::Resolution;
 
 const CTRL: u16 = 0x1D;
 const ALT: u16 = 0x38;
@@ -40,7 +41,7 @@ pub(super) fn keys(name: &str) -> Option<Vec<u16>> {
 }
 
 /// The session menu. Detached, it offers the way back.
-pub(super) fn menu(detached: bool) -> gio::Menu {
+pub(super) fn menu(detached: bool, connection: &Connection) -> gio::Menu {
     let menu = gio::Menu::new();
     let about = gio::Menu::new();
     about.append(Some(&i18n("Connection Info")), Some("session.info"));
@@ -65,6 +66,10 @@ pub(super) fn menu(detached: bool) -> gio::Menu {
         let item = gio::MenuItem::new(Some(&scaling_label(mode)), None);
         item.set_action_and_target_value(Some("session.scaling"), Some(&mode.key().to_variant()));
         scaling.append_item(&item);
+    }
+    // A Mac keeps its own size.
+    if connection.kind() != Kind::Macos {
+        scaling.append_submenu(Some(&i18n("Resolution")), &resolutions(connection));
     }
     menu.append_section(None, &scaling);
 
@@ -106,6 +111,35 @@ pub(super) fn menu(detached: bool) -> gio::Menu {
     menu
 }
 
+/// The Resolution submenu: the window's, the presets, and the connection's
+/// own where it isn't one of them.
+fn resolutions(connection: &Connection) -> gio::Menu {
+    let item = |label: &str, resolution| {
+        let item = gio::MenuItem::new(Some(label), None);
+        let key = resolution_key(resolution);
+        item.set_action_and_target_value(Some("session.resolution"), Some(&key.to_variant()));
+        item
+    };
+    let menu = gio::Menu::new();
+    let window = gio::Menu::new();
+    window.append_item(&item(&i18n("Match Window"), None));
+    menu.append_section(None, &window);
+    let fixed = gio::Menu::new();
+    let own = connection
+        .fixed_resolution()
+        .filter(|own| !Resolution::PRESETS.contains(own));
+    for resolution in own.into_iter().chain(Resolution::PRESETS) {
+        fixed.append_item(&item(&resolution.label(), Some(resolution)));
+    }
+    menu.append_section(None, &fixed);
+    menu
+}
+
+/// A resolution as the menu's action names it.
+pub(super) fn resolution_key(resolution: Option<Resolution>) -> String {
+    resolution.map_or_else(|| "window".to_owned(), Resolution::key)
+}
+
 fn key_item(label: &str, name: &str) -> gio::MenuItem {
     let item = gio::MenuItem::new(Some(label), None);
     item.set_action_and_target_value(Some("session.keys"), Some(&name.to_variant()));
@@ -116,25 +150,36 @@ fn key_item(label: &str, name: &str) -> gio::MenuItem {
 pub(super) fn install_actions(
     root: &adw::ToolbarView,
     sender: &ComponentSender<Session>,
-    scaling: Scaling,
+    session: &Session,
     grab: bool,
-    view_only: bool,
 ) {
-    let group = gio::SimpleActionGroup::new();
+    let group = &session.actions;
     let scale = gio::SimpleAction::new_stateful(
         "scaling",
         Some(glib::VariantTy::STRING),
-        &scaling.key().to_variant(),
+        &session.scaling.key().to_variant(),
     );
     let input = sender.input_sender().clone();
-    scale.connect_activate(move |action, value| {
+    scale.connect_activate(move |_, value| {
         let Some(scaling) = value.and_then(|v| v.str()).and_then(Scaling::from_key) else {
             return;
         };
-        action.set_state(&scaling.key().to_variant());
         input.emit(SessionInput::SetScaling(scaling));
     });
     group.add_action(&scale);
+
+    let resolution = gio::SimpleAction::new_stateful(
+        "resolution",
+        Some(glib::VariantTy::STRING),
+        &resolution_key(session.resolution).to_variant(),
+    );
+    let input = sender.input_sender().clone();
+    resolution.connect_activate(move |_, value| {
+        if let Some(key) = value.and_then(|v| v.str()) {
+            input.emit(SessionInput::SetResolution(Resolution::parse(key)));
+        }
+    });
+    group.add_action(&resolution);
 
     for (name, initial, message) in [
         (
@@ -142,7 +187,11 @@ pub(super) fn install_actions(
             grab,
             SessionInput::SetGrab as fn(bool) -> SessionInput,
         ),
-        ("view-only", view_only, SessionInput::SetViewOnly),
+        (
+            "view-only",
+            session.connection.view_only,
+            SessionInput::SetViewOnly,
+        ),
     ] {
         let action = gio::SimpleAction::new_stateful(name, None, &initial.to_variant());
         let input = sender.input_sender().clone();
@@ -193,7 +242,7 @@ pub(super) fn install_actions(
             ));
         }
     }
-    root.insert_action_group("session", Some(&group));
+    root.insert_action_group("session", Some(group));
 }
 
 /// Where a screenshot of the desktop called `title` goes: the Screenshots

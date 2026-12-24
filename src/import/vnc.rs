@@ -4,6 +4,7 @@
 //! Export writes TigerVNC's, which TigerVNC and RealVNC both read.
 
 use crate::connection::{Connection, Protocol, VNC_PORT, split_address};
+use crate::resolution::Resolution;
 
 /// TigerVNC's first line, which its viewer looks for.
 const TIGERVNC: &str = "TigerVNC Configuration file Version 1.0";
@@ -56,6 +57,11 @@ pub(crate) fn parse(text: &str, name: &str) -> Option<Connection> {
             "username" => conn.username = value.to_owned(),
             "viewonly" => conn.view_only = on,
             "fullscreen" => conn.fullscreen = on,
+            // TigerVNC's, which asks the server for it.
+            "desktopsize" => {
+                conn.resolution = Resolution::parse(value);
+                conn.scaling = conn.scaling.with(conn.resolution);
+            }
             _ => {}
         }
     }
@@ -76,6 +82,9 @@ pub(crate) fn export(conn: &Connection) -> String {
         format!("ViewOnly={}", u8::from(conn.view_only)),
         format!("FullScreen={}", u8::from(conn.fullscreen)),
     ];
+    if let Some(resolution) = conn.fixed_resolution() {
+        lines.push(format!("DesktopSize={}", resolution.key()));
+    }
     if !conn.username.is_empty() {
         lines.push(format!("Username={}", conn.username));
     }
@@ -125,10 +134,12 @@ mod tests {
             host: "lab.lan".into(),
             port: 5901,
             view_only: true,
+            resolution: Some(Resolution::new(1600, 900)),
             ..Connection::default()
         };
         let back = parse(&export(&c), "lab").unwrap();
         assert_eq!((back.host.as_str(), back.port), ("lab.lan", 5901));
         assert!(back.view_only);
+        assert_eq!(back.resolution, c.resolution);
     }
 }

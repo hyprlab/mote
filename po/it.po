@@ -363,9 +363,6 @@ msgstr "Prima della connessione"
 msgid "After Disconnecting"
 msgstr "Dopo la disconnessione"
 
-msgid "Scaling"
-msgstr "Ridimensionamento"
-
 msgid "Codec"
 msgstr "Codec"
 
@@ -691,6 +688,9 @@ msgstr "Torna alla finestra principale"
 msgid "Fullscreen on All Monitors"
 msgstr "Schermo intero su tutti i monitor"
 
+msgid "Resolution"
+msgstr ""
+
 msgid "Ctrl+Alt+Delete"
 msgstr "Ctrl+Alt+Canc"
 
@@ -714,6 +714,9 @@ msgstr "Cattura schermata"
 
 msgid "Quit {name}"
 msgstr "Esci da {name}"
+
+msgid "Match Window"
+msgstr ""
 
 msgid "Screenshots"
 msgstr "Schermate"
@@ -1293,6 +1296,16 @@ msgstr "Mostra"
 
 msgid "The screenshot could not be saved"
 msgstr "Impossibile salvare la schermata"
+
+msgid "Width"
+msgstr ""
+
+#, fuzzy
+msgid "Height"
+msgstr "Chiaro"
+
+msgid "Scaling"
+msgstr "Ridimensionamento"
 
 msgid "{name} deleted"
 msgstr ""

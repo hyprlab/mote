@@ -16,6 +16,7 @@ mod paths;
 mod platform;
 mod rdp;
 mod remote;
+mod resolution;
 mod scan;
 mod secrets;
 mod stats;
