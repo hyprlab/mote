@@ -4,7 +4,7 @@
 %global debug_package %{nil}
 
 Name:           mote
-Version:        1.7.3
+Version:        1.8.0
 Release:        1%{?dist}
 Summary:        Connect to Linux desktops over RDP and VNC
 License:        AGPL-3.0-or-later
@@ -73,6 +73,9 @@ done
 %{_datadir}/icons/hicolor/symbolic/apps/%{appid}-symbolic.svg
 
 %changelog
+* Thu Dec 24 2026 Hyprlab <hyprlab@proton.me> - 1.8.0-1
+- Connection groups in a rail, Quick Connect and emoji avatars
+
 * Wed Dec 23 2026 Hyprlab <hyprlab@proton.me> - 1.7.3-1
 - Held keys repeat on Windows hosts and VNC servers
 

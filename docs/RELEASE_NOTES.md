@@ -4,6 +4,21 @@ A remote desktop client for GNOME, for Linux machines that run GNOME Remote
 Desktop, xrdp, KRdp or a VNC server, and for Macs. Each section below is
 what a release brought; the detail is in the commit history.
 
+## What's new in 1.8.0
+
+### New features:
+
+- Connection groups in a rail beside the list
+- Group colors and images of your own
+- Quick Connect to an address without saving it
+- Emoji as avatars for connections and groups
+- Option for the fullscreen header to push the desktop down
+- Account avatars start hidden on new installs
+
+### Fixes:
+
+- Mote on macOS kept running after quitting from the Dock
+
 ## What's new in 1.7.3
 
 ### Fixes:
