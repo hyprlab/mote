@@ -974,6 +974,9 @@ own modules ([CONTRIBUTING.md](CONTRIBUTING.md#two-platforms)).
   as a MacBook has no Right Ctrl.
 - The menu bar's app menu for About, Settings and Quit, Command for
   shortcuts, and text at the size GNOME uses.
+- The window's own close, minimize and zoom buttons over the connection list,
+  beside the rail rather than on it. macOS keeps them at the window's corner
+  and GTK doesn't move them, so Mote does, and follows the sidebar with them.
 - An app bundle, with the name and icon macOS shows, that carries its own
   GTK and libadwaita and the data they read, and speaks the language macOS
   is set to.

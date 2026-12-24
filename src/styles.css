@@ -120,9 +120,9 @@ row.other-address.drop-below:drop(active) {
 .rail-list {
   background-color: transparent;
 }
-/* The rail from the window's top edge: as much room over Quick Connect, with
+/* The rail starts at the window's top edge: as much room over Quick Connect, with
    its row's own 6px, as there is under it down to the rule. */
-.rail-to-top .rail-list {
+.rail .rail-list {
   padding-top: 8px;
 }
 .rail-list > row.rail-row {

@@ -178,7 +178,6 @@ impl Component for AppModel {
     type CommandOutput = AppCmd;
 
     view! {
-        #[root]
         adw::ApplicationWindow {
             set_title: Some(APP_NAME),
             set_icon_name: Some(APP_ID),
@@ -201,58 +200,94 @@ impl Component for AppModel {
                     set_sidebar_width_fraction: 0.32,
 
                     #[wrap(Some)]
-                    #[name = "sidebar_frame"]
-                    set_sidebar = &adw::ToolbarView {
-                        #[wrap(Some)]
-                        set_content = &gtk::Box {
-                            gtk::WindowHandle {
-                                #[local_ref]
+                    set_sidebar = &gtk::Box {
+                        gtk::WindowHandle {
+                            #[local_ref]
+                            #[wrap(Some)]
+                            set_child = rail_strip -> gtk::Box {},
+                        },
+                        gtk::Separator {
+                            set_orientation: gtk::Orientation::Vertical,
+                            add_css_class: "rail-sep",
+                        },
+                        adw::ToolbarView {
+                            set_hexpand: true,
+
+                            // Over the list alone: the rail reaches the
+                            // top of the window. macOS's own window
+                            // buttons follow it (see `platform`).
+                            #[name = "list_header"]
+                            add_top_bar = &adw::HeaderBar {
+                                add_css_class: "flat",
+                                // macOS names the app in its menu bar already.
                                 #[wrap(Some)]
-                                set_child = rail_strip -> gtk::Box {},
+                                set_title_widget = &gtk::Label {
+                                    set_label: if cfg!(target_os = "macos") { "" } else { APP_NAME },
+                                    add_css_class: "app-title",
+                                },
+                                pack_start = &gtk::Button {
+                                    set_icon_name: "list-add-symbolic",
+                                    set_tooltip_text: Some(&i18n("New Connection")),
+                                    update_property: &[gtk::accessible::Property::Label(&i18n("New Connection"))],
+                                    set_action_name: Some("win.new-connection"),
+                                },
+                                pack_start = &gtk::MenuButton {
+                                    set_icon_name: "view-sort-descending-symbolic",
+                                    set_tooltip_text: Some(&i18n("Sort By")),
+                                    update_property: &[gtk::accessible::Property::Label(&i18n("Sort By"))],
+                                    set_menu_model: Some(&sort_menu),
+                                },
+                                pack_end = &gtk::MenuButton {
+                                    set_icon_name: "open-menu-symbolic",
+                                    set_tooltip_text: Some(&i18n("Main Menu")),
+                                    update_property: &[gtk::accessible::Property::Label(&i18n("Main Menu"))],
+                                    set_primary: true,
+                                    add_css_class: "flat",
+                                    set_menu_model: Some(&main_menu),
+                                },
+                                // pack_end packs right to left: just left of the menu.
+                                #[name = "search_button"]
+                                pack_end = &gtk::ToggleButton {
+                                    set_icon_name: "system-search-symbolic",
+                                    set_tooltip_text: Some(&i18n("Search")),
+                                    update_property: &[gtk::accessible::Property::Label(&i18n("Search"))],
+                                },
                             },
-                            gtk::Separator {
+
+                            #[wrap(Some)]
+                            set_content = &gtk::Box {
                                 set_orientation: gtk::Orientation::Vertical,
-                                add_css_class: "rail-sep",
-                            },
-                            #[name = "list_pane"]
-                            adw::ToolbarView {
-                                set_hexpand: true,
 
-                                #[wrap(Some)]
-                                set_content = &gtk::Box {
-                                    set_orientation: gtk::Orientation::Vertical,
-
-                                    // Hidden until the search button or Ctrl+F;
-                                    // Escape closes it and clears the search.
+                                // Hidden until the search button or Ctrl+F;
+                                // Escape closes it and clears the search.
+                                #[local_ref]
+                                search_bar -> gtk::SearchBar {
                                     #[local_ref]
-                                    search_bar -> gtk::SearchBar {
-                                        #[local_ref]
-                                        #[wrap(Some)]
-                                        set_child = search -> gtk::SearchEntry {
-                                            set_hexpand: true,
-                                            set_placeholder_text: Some(&i18n("Search or Enter an Address")),
-                                            connect_search_changed[sender] => move |e| {
-                                                sender.input(AppMsg::Search(e.text().into()));
-                                            },
-                                            connect_activate => AppMsg::SearchActivated,
+                                    #[wrap(Some)]
+                                    set_child = search -> gtk::SearchEntry {
+                                        set_hexpand: true,
+                                        set_placeholder_text: Some(&i18n("Search or Enter an Address")),
+                                        connect_search_changed[sender] => move |e| {
+                                            sender.input(AppMsg::Search(e.text().into()));
                                         },
+                                        connect_activate => AppMsg::SearchActivated,
                                     },
-                                    gtk::ScrolledWindow {
-                                        set_vexpand: true,
-                                        set_hscrollbar_policy: gtk::PolicyType::Never,
+                                },
+                                gtk::ScrolledWindow {
+                                    set_vexpand: true,
+                                    set_hscrollbar_policy: gtk::PolicyType::Never,
 
+                                    #[wrap(Some)]
+                                    set_child = &gtk::Overlay {
                                         #[wrap(Some)]
-                                        set_child = &gtk::Overlay {
-                                            #[wrap(Some)]
-                                            set_child = &gtk::Box {
-                                                set_orientation: gtk::Orientation::Vertical,
-                                                #[local_ref]
-                                                list -> gtk::ListBox {},
-                                                #[local_ref]
-                                                hint -> gtk::Label {},
-                                            },
-                                            add_overlay: drop_line,
+                                        set_child = &gtk::Box {
+                                            set_orientation: gtk::Orientation::Vertical,
+                                            #[local_ref]
+                                            list -> gtk::ListBox {},
+                                            #[local_ref]
+                                            hint -> gtk::Label {},
                                         },
+                                        add_overlay: drop_line,
                                     },
                                 },
                             },
@@ -334,45 +369,6 @@ impl Component for AppModel {
                     },
                     },
                 },
-            },
-        },
-
-        // Over the list alone, or the rail too: placed in `init`.
-        #[name = "list_header"]
-        adw::HeaderBar {
-            add_css_class: "flat",
-            // macOS names the app in its menu bar already.
-            #[wrap(Some)]
-            set_title_widget = &gtk::Label {
-                set_label: if cfg!(target_os = "macos") { "" } else { APP_NAME },
-                add_css_class: "app-title",
-            },
-            pack_start = &gtk::Button {
-                set_icon_name: "list-add-symbolic",
-                set_tooltip_text: Some(&i18n("New Connection")),
-                update_property: &[gtk::accessible::Property::Label(&i18n("New Connection"))],
-                set_action_name: Some("win.new-connection"),
-            },
-            pack_start = &gtk::MenuButton {
-                set_icon_name: "view-sort-descending-symbolic",
-                set_tooltip_text: Some(&i18n("Sort By")),
-                update_property: &[gtk::accessible::Property::Label(&i18n("Sort By"))],
-                set_menu_model: Some(&sort_menu),
-            },
-            pack_end = &gtk::MenuButton {
-                set_icon_name: "open-menu-symbolic",
-                set_tooltip_text: Some(&i18n("Main Menu")),
-                update_property: &[gtk::accessible::Property::Label(&i18n("Main Menu"))],
-                set_primary: true,
-                add_css_class: "flat",
-                set_menu_model: Some(&main_menu),
-            },
-            // pack_end packs right to left: just left of the menu.
-            #[name = "search_button"]
-            pack_end = &gtk::ToggleButton {
-                set_icon_name: "system-search-symbolic",
-                set_tooltip_text: Some(&i18n("Search")),
-                update_property: &[gtk::accessible::Property::Label(&i18n("Search"))],
             },
         },
     }
@@ -460,15 +456,7 @@ impl Component for AppModel {
         let sort_menu = actions::sort_menu();
         let connection_menu = actions::connection_menu();
         let widgets = view_output!();
-        // The rail reaches the top of the window, so the header is the
-        // list's. On macOS it spans both: the window's buttons are in it,
-        // and are wider than the rail.
-        if cfg!(target_os = "macos") {
-            widgets.sidebar_frame.add_top_bar(&widgets.list_header);
-        } else {
-            widgets.list_pane.add_top_bar(&widgets.list_header);
-            rail_strip.add_css_class("rail-to-top");
-        }
+        crate::platform::keep_buttons_over(&root, &widgets.list_header);
         search_bar.connect_entry(search);
         search_bar
             .bind_property("search-mode-enabled", &widgets.search_button, "active")

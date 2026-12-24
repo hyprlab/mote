@@ -34,6 +34,16 @@ pub(crate) fn keep_own_fullscreen(window: &impl IsA<gtk::Window>) {
     let _ = window;
 }
 
+/// Has the main window's own buttons over `header`, which isn't at the
+/// window's corner (see `macos::buttons`). GNOME draws its buttons in the
+/// header they are in.
+pub(crate) fn keep_buttons_over(window: &impl IsA<gtk::Window>, header: &impl IsA<gtk::Widget>) {
+    #[cfg(target_os = "macos")]
+    crate::macos::buttons::keep_over(window.as_ref(), header.as_ref());
+    #[cfg(not(target_os = "macos"))]
+    let _ = (window, header);
+}
+
 /// Fullscreen for the session in the window.
 pub(crate) fn fullscreen_for_session(window: &impl IsA<gtk::Window>) {
     #[cfg(target_os = "macos")]

@@ -100,7 +100,7 @@ fn set_alpha(window: &gtk::Window, alpha: f64) {
 }
 
 /// Run `f` on the NSWindow behind a realized window.
-fn with_native(window: &gtk::Window, f: impl FnOnce(&AnyObject)) {
+pub(super) fn with_native(window: &gtk::Window, f: impl FnOnce(&AnyObject)) {
     let Some(surface) = window.surface() else {
         return;
     };
