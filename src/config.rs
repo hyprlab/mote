@@ -74,7 +74,9 @@ pub(crate) struct Settings {
     /// The group the sidebar shows; empty for the default one.
     pub(crate) group: String,
     pub(crate) show_hosts: bool,
-    /// Each connection in the sidebar shows its picture.
+    /// Each connection in the sidebar shows its picture. Off for a new
+    /// install; settings from before there was a switch had them on.
+    #[serde(default = "on")]
     pub(crate) show_avatars: bool,
     /// The chosen connection's page shows its picture; the editor always
     /// does, to choose it by.
@@ -122,6 +124,10 @@ pub(crate) struct Settings {
     pub(crate) window: WindowState,
 }
 
+fn on() -> bool {
+    true
+}
+
 impl Default for Settings {
     fn default() -> Self {
         Self {
@@ -129,7 +135,7 @@ impl Default for Settings {
             sort: SortOrder::Name,
             group: String::new(),
             show_hosts: true,
-            show_avatars: true,
+            show_avatars: false,
             show_large_avatars: true,
             default_port: DEFAULT_PORT,
             default_username: String::new(),
@@ -465,6 +471,8 @@ mod tests {
         assert_eq!(s.sort, SortOrder::RecentlyUsed);
         assert_eq!(s.default_port, DEFAULT_PORT);
         assert!(s.show_avatars && s.show_large_avatars && !s.header_pushes);
+        // A new install, with no file at all, starts without them.
+        assert!(!Settings::default().show_avatars);
         // One an older version wrote, with a setting there is no more.
         let s: Settings = toml::from_str("show_groups = false\nshow_hosts = false").unwrap();
         assert!(!s.show_hosts && s.group.is_empty());
