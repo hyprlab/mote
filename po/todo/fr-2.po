@@ -1,0 +1,110 @@
+# French translation for Mote.
+# This file is distributed under the same license as the Mote package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: mote\n"
+"Report-Msgid-Bugs-To: https://github.com/hyprlab/mote/issues\n"
+"POT-Creation-Date: \n"
+"PO-Revision-Date: \n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+"X-Generator: Poedit 3.10\n"
+
+msgid "Restart to Update…"
+msgstr ""
+
+msgid "Check for Updates…"
+msgstr ""
+
+msgid "Could not restart. Quit and open Mote again to use the new version."
+msgstr ""
+
+msgid "Mote Is Up to Date"
+msgstr ""
+
+msgid "Version {version} is the newest."
+msgstr ""
+
+msgid "Could Not Check for Updates"
+msgstr ""
+
+msgid "Mote is updated"
+msgstr ""
+
+msgid "Restart…"
+msgstr ""
+
+msgid "Software, or flatpak update in a terminal, can install it instead."
+msgstr ""
+
+msgid "Could Not Update"
+msgstr ""
+
+msgid "Edit Group"
+msgstr ""
+
+msgid "Remove Emoji"
+msgstr ""
+
+msgid "Remove Image"
+msgstr ""
+
+msgid "Blue"
+msgstr ""
+
+msgid "Teal"
+msgstr ""
+
+msgid "Green"
+msgstr ""
+
+msgid "Yellow"
+msgstr ""
+
+msgid "Orange"
+msgstr ""
+
+msgid "Red"
+msgstr ""
+
+msgid "Pink"
+msgstr ""
+
+msgid "Purple"
+msgstr ""
+
+msgid "Slate"
+msgstr ""
+
+msgid "Brown"
+msgstr ""
+
+msgid "Custom Color"
+msgstr ""
+
+msgid "Emoji"
+msgstr ""
+
+msgid "Image"
+msgstr ""
+
+msgid "Connect to Linux desktops over RDP and VNC"
+msgstr ""
+
+msgid "RDP;VNC;Remote Desktop;xrdp;TigerVNC;"
+msgstr ""
+
+msgid "Mote is a remote desktop client for GNOME specifically designed to connect to Linux desktops over RDP and VNC. Supported implementations include GNOME Remote Desktop (including Remote Login), xrdp, KRdp, TigerVNC and wayvnc."
+msgstr ""
+
+msgid "VNC with RSA-AES, VeNCrypt and TLS encryption, resizing and clipboard sharing"
+msgstr ""
+
+msgid "Import existing RDP and VNC files directly into the app or import from Remmina"
+msgstr ""

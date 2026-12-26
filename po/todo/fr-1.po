@@ -1,0 +1,320 @@
+# French translation for Mote.
+# This file is distributed under the same license as the Mote package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: mote\n"
+"Report-Msgid-Bugs-To: https://github.com/hyprlab/mote/issues\n"
+"POT-Creation-Date: \n"
+"PO-Revision-Date: \n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+"X-Generator: Poedit 3.10\n"
+
+msgid "GNOME-native RDP and VNC client"
+msgstr ""
+
+#. The RDP engine, the SSH tunnel, the description of Apple's protocol
+#. the Mac support is built from, and the robots connections are shown
+#. as. CC0 asks for no credit; it is given anyway.
+msgid "Built using"
+msgstr ""
+
+msgid "Apple’s Screen Sharing protocol"
+msgstr ""
+
+msgid "Import .rdp and .vnc Files…"
+msgstr ""
+
+msgid "Export to File…"
+msgstr ""
+
+msgid "Quick Connect"
+msgstr ""
+
+msgid "Protocol"
+msgstr ""
+
+msgid "Import .rdp and .vnc Files"
+msgstr ""
+
+msgid "Export to File"
+msgstr ""
+
+msgid "No Remmina connections found"
+msgstr ""
+
+msgid "Default"
+msgstr ""
+
+msgid "The Mote repository is turned off on this computer."
+msgstr ""
+
+msgid "{name}, connected"
+msgstr ""
+
+msgid "Edit Group…"
+msgstr ""
+
+msgid "Move Up"
+msgstr ""
+
+msgid "Move Down"
+msgstr ""
+
+msgid "Delete Group"
+msgstr ""
+
+msgid "Save Connection…"
+msgstr ""
+
+msgid "Choose Emoji…"
+msgstr ""
+
+msgid "Allow Unencrypted"
+msgstr ""
+
+msgid "Text only"
+msgstr ""
+
+msgid "Lossless"
+msgstr ""
+
+msgid "Low Bandwidth"
+msgstr ""
+
+msgid "About three times the bandwidth"
+msgstr ""
+
+msgid "A softer picture, for half the bandwidth"
+msgstr ""
+
+msgid "Smileys"
+msgstr ""
+
+msgid "People"
+msgstr ""
+
+msgid "Animals and Nature"
+msgstr ""
+
+msgid "Food and Drink"
+msgstr ""
+
+msgid "Travel and Places"
+msgstr ""
+
+msgid "Activities"
+msgstr ""
+
+msgid "Objects"
+msgstr ""
+
+msgid "Symbols"
+msgstr ""
+
+msgid "Flags"
+msgstr ""
+
+msgid "Choose Emoji"
+msgstr ""
+
+msgid "Right Command lets go of the keyboard"
+msgstr ""
+
+msgid "Header Pushes the Desktop Down"
+msgstr ""
+
+msgid "The desktop’s bottom edge is out of sight while the header shows"
+msgstr ""
+
+msgid "Check for Updates"
+msgstr ""
+
+msgid "Looks on mote.hyprlab.co"
+msgstr ""
+
+msgid "Updates"
+msgstr ""
+
+msgid "Connection Info"
+msgstr ""
+
+msgid "Resolution"
+msgstr ""
+
+msgid "Quit {name}"
+msgstr ""
+
+msgid "Match Window"
+msgstr ""
+
+msgid "The user name or password was not accepted. A Mac takes those of an account on it, with Screen Sharing or Remote Management allowed for that account."
+msgstr ""
+
+msgid "The password was not accepted. VNC servers keep a password of their own, not the login password, and VNC Authentication reads only its first 8 characters."
+msgstr ""
+
+msgid "{host} turned the connection down: “{reason}”"
+msgstr ""
+
+msgid "{host} asks for security this version can’t use yet: {kinds}."
+msgstr ""
+
+msgid "Encrypted, but nothing shows which computer this is"
+msgstr ""
+
+msgid "Only the password was encrypted, not the session"
+msgstr ""
+
+msgid "Not encrypted: the network can see this session"
+msgstr ""
+
+msgid "Windows sends H.264 for the whole screen only when a policy asks for it. In the Local Group Policy Editor (gpedit.msc), under Computer Configuration › Administrative Templates › Windows Components › Remote Desktop Services › Remote Desktop Session Host › Remote Session Environment, turn on “Prioritize H.264/AVC 444 graphics mode for Remote Desktop Connections” and “Configure H.264/AVC hardware encoding for Remote Desktop Connections”."
+msgstr ""
+
+msgid "Or set both in a terminal run as administrator:"
+msgstr ""
+
+msgid "It sends the whole screen only as AVC444, so the connection’s codec has to be Best Available."
+msgstr ""
+
+msgid "{name} is not sending its picture as H.264 video, which is smoother and uses less of the network. Changing two of its settings fixes that."
+msgstr ""
+
+msgid "Then connect again."
+msgstr ""
+
+msgid "SSH tunnel through {host}"
+msgstr ""
+
+msgid "RD Gateway at {host}"
+msgstr ""
+
+msgid "Direct"
+msgstr ""
+
+msgid "Route"
+msgstr ""
+
+msgid "Desktop Name"
+msgstr ""
+
+msgid "Security"
+msgstr ""
+
+msgid "Encryption"
+msgstr ""
+
+msgid "Encrypted, computer verified"
+msgstr ""
+
+msgid "Encrypted, computer not verified"
+msgstr ""
+
+msgid "Password only"
+msgstr ""
+
+msgid "Desktop Size"
+msgstr ""
+
+msgid "Frame Rate"
+msgstr ""
+
+msgid "{rate} fps"
+msgstr ""
+
+msgid "Data Rate"
+msgstr ""
+
+msgid "{size}/s"
+msgstr ""
+
+msgid "Data Received"
+msgstr ""
+
+msgid "Connected For"
+msgstr ""
+
+msgid "Check that this fingerprint matches the one its VNC server shows for its RSA key."
+msgstr ""
+
+msgid "Keys and shortcuts go to the remote desktop. Right Command lets go of them."
+msgstr ""
+
+msgid "Width"
+msgstr ""
+
+msgid "Height"
+msgstr ""
+
+msgid "{name} deleted"
+msgstr ""
+
+msgid "Undo"
+msgstr ""
+
+msgid "OK"
+msgstr ""
+
+msgid "Mote {version} is available"
+msgstr ""
+
+msgid "Update Available"
+msgstr ""
+
+msgid "You have {old}."
+msgstr ""
+
+msgid "Install it with Software, or in a terminal:"
+msgstr ""
+
+msgid "Skip This Version"
+msgstr ""
+
+msgid "Later"
+msgstr ""
+
+msgid "Copy Command"
+msgstr ""
+
+msgid "Update"
+msgstr ""
+
+msgid "Updating to {version}"
+msgstr ""
+
+msgid "Updating Mote"
+msgstr ""
+
+msgid "Hide"
+msgstr ""
+
+msgid "Updated to {version}"
+msgstr ""
+
+msgid "Restart to use it."
+msgstr ""
+
+msgid "Restart to Update"
+msgstr ""
+
+msgid "A newer version of Mote is installed. Restart to use it."
+msgstr ""
+
+msgid "Open sessions are disconnected."
+msgstr ""
+
+msgid "Restart Now"
+msgstr ""
+
+msgid "Update Available…"
+msgstr ""
+
+msgid "Updating…"
+msgstr ""

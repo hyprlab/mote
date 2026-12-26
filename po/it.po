@@ -125,9 +125,8 @@ msgstr "Connessioni"
 msgid "New Connection"
 msgstr "Nuova connessione"
 
-#, fuzzy
 msgid "Quick Connect"
-msgstr "Connetti"
+msgstr ""
 
 msgid "Connect"
 msgstr "Connetti"
@@ -230,35 +229,29 @@ msgstr ""
 msgid "The Mote repository is turned off on this computer."
 msgstr ""
 
-#, fuzzy
 msgid "{name}, connected"
-msgstr "{address}, connesso"
+msgstr ""
 
 msgid "New Group"
 msgstr "Nuovo gruppo"
 
-#, fuzzy
 msgid "Edit Group…"
-msgstr "Nuovo gruppo…"
+msgstr ""
 
-#, fuzzy
 msgid "Move Up"
-msgstr "Sposta nel gruppo"
+msgstr ""
 
-#, fuzzy
 msgid "Move Down"
-msgstr "Sposta la connessione in giù"
+msgstr ""
 
-#, fuzzy
 msgid "Delete Group"
-msgstr "Rinomina gruppo"
+msgstr ""
 
 msgid "Disconnect"
 msgstr "Disconnetti"
 
-#, fuzzy
 msgid "Save Connection…"
-msgstr "Nuova connessione"
+msgstr ""
 
 msgid "New Group…"
 msgstr "Nuovo gruppo…"
@@ -320,9 +313,8 @@ msgstr "Altri robot"
 msgid "Choose Image…"
 msgstr "Scegli immagine…"
 
-#, fuzzy
 msgid "Choose Emoji…"
-msgstr "Scegli…"
+msgstr ""
 
 msgid "Images"
 msgstr "Immagini"
@@ -531,9 +523,8 @@ msgstr ""
 msgid "Flags"
 msgstr ""
 
-#, fuzzy
 msgid "Choose Emoji"
-msgstr "Scegli immagine"
+msgstr ""
 
 msgid "Keyboard"
 msgstr "Tastiera"
@@ -977,13 +968,10 @@ msgstr ""
 "{name} ha terminato la sessione perché non poteva inviare l’immagine come "
 "video H.264. Installare ciò che manca risolve il problema."
 
-#, fuzzy
 msgid ""
 "{name} is not sending its picture as H.264 video, which is smoother and uses "
 "less of the network. Changing two of its settings fixes that."
 msgstr ""
-"{name} non sta inviando l’immagine come video H.264, che è più fluido e usa "
-"meno rete. Installare ciò che manca risolve il problema."
 
 msgid ""
 "{name} is not sending its picture as H.264 video, which is smoother and uses "
@@ -1007,9 +995,8 @@ msgstr "Poi riavvia il server e connettiti di nuovo:"
 msgid "Then restart the computer, and connect again."
 msgstr "Poi riavvia il computer e connettiti di nuovo."
 
-#, fuzzy
 msgid "Then connect again."
-msgstr "Richiesto alla connessione"
+msgstr ""
 
 msgid "Copy"
 msgstr "Copia"
@@ -1300,9 +1287,8 @@ msgstr "Impossibile salvare la schermata"
 msgid "Width"
 msgstr ""
 
-#, fuzzy
 msgid "Height"
-msgstr "Chiaro"
+msgstr ""
 
 msgid "Scaling"
 msgstr "Ridimensionamento"
@@ -1319,9 +1305,8 @@ msgstr ""
 msgid "Mote {version} is available"
 msgstr ""
 
-#, fuzzy
 msgid "Update Available"
-msgstr "Migliore disponibile"
+msgstr ""
 
 msgid "You have {old}."
 msgstr ""
@@ -1335,16 +1320,14 @@ msgstr ""
 msgid "Later"
 msgstr ""
 
-#, fuzzy
 msgid "Copy Command"
-msgstr "Comandi"
+msgstr ""
 
 msgid "Update"
 msgstr ""
 
-#, fuzzy
 msgid "Updating to {version}"
-msgstr "Novità della versione {version}"
+msgstr ""
 
 msgid "Updating Mote"
 msgstr ""
@@ -1352,9 +1335,8 @@ msgstr ""
 msgid "Hide"
 msgstr ""
 
-#, fuzzy
 msgid "Updated to {version}"
-msgstr "Novità della versione {version}"
+msgstr ""
 
 msgid "Restart to use it."
 msgstr ""
@@ -1371,13 +1353,11 @@ msgstr ""
 msgid "Restart Now"
 msgstr ""
 
-#, fuzzy
 msgid "Update Available…"
-msgstr "Migliore disponibile"
+msgstr ""
 
-#, fuzzy
 msgid "Updating…"
-msgstr "Scansione in corso…"
+msgstr ""
 
 msgid "Restart to Update…"
 msgstr ""
@@ -1394,9 +1374,8 @@ msgstr ""
 msgid "Version {version} is the newest."
 msgstr ""
 
-#, fuzzy
 msgid "Could Not Check for Updates"
-msgstr "Impossibile connettersi"
+msgstr ""
 
 msgid "Mote is updated"
 msgstr ""
@@ -1407,21 +1386,17 @@ msgstr ""
 msgid "Software, or flatpak update in a terminal, can install it instead."
 msgstr ""
 
-#, fuzzy
 msgid "Could Not Update"
-msgstr "Impossibile connettersi"
+msgstr ""
 
-#, fuzzy
 msgid "Edit Group"
-msgstr "Nessun gruppo"
+msgstr ""
 
-#, fuzzy
 msgid "Remove Emoji"
-msgstr "Rimuovi"
+msgstr ""
 
-#, fuzzy
 msgid "Remove Image"
-msgstr "Rimuovi {name}"
+msgstr ""
 
 msgid "Blue"
 msgstr ""
@@ -1429,9 +1404,8 @@ msgstr ""
 msgid "Teal"
 msgstr ""
 
-#, fuzzy
 msgid "Green"
-msgstr "Greco"
+msgstr ""
 
 msgid "Yellow"
 msgstr ""
@@ -1454,16 +1428,14 @@ msgstr ""
 msgid "Brown"
 msgstr ""
 
-#, fuzzy
 msgid "Custom Color"
-msgstr "Personalizzato"
+msgstr ""
 
 msgid "Emoji"
 msgstr ""
 
-#, fuzzy
 msgid "Image"
-msgstr "Immagini"
+msgstr ""
 
 msgid "Scan Again"
 msgstr "Scansiona di nuovo"
@@ -1601,15 +1573,3 @@ msgstr "Una sessione accanto alle connessioni salvate"
 
 msgid "Hyprlab"
 msgstr "Hyprlab"
-
-#~ msgid "Rename"
-#~ msgstr "Rinomina"
-
-#~ msgid "Rename Group…"
-#~ msgstr "Rinomina gruppo…"
-
-#~ msgid "Ungroup"
-#~ msgstr "Sciogli gruppo"
-
-#~ msgid "Show Groups"
-#~ msgstr "Mostra gruppi"

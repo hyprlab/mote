@@ -126,9 +126,8 @@ msgstr "Connexions"
 msgid "New Connection"
 msgstr "Nouvelle connexion"
 
-#, fuzzy
 msgid "Quick Connect"
-msgstr "Se connecter"
+msgstr ""
 
 msgid "Connect"
 msgstr "Se connecter"
@@ -231,35 +230,29 @@ msgstr ""
 msgid "The Mote repository is turned off on this computer."
 msgstr ""
 
-#, fuzzy
 msgid "{name}, connected"
-msgstr "{address}, connecté"
+msgstr ""
 
 msgid "New Group"
 msgstr "Nouveau groupe"
 
-#, fuzzy
 msgid "Edit Group…"
-msgstr "Nouveau groupe…"
+msgstr ""
 
-#, fuzzy
 msgid "Move Up"
-msgstr "Déplacer vers un groupe"
+msgstr ""
 
-#, fuzzy
 msgid "Move Down"
-msgstr "Descendre la connexion"
+msgstr ""
 
-#, fuzzy
 msgid "Delete Group"
-msgstr "Renommer le groupe"
+msgstr ""
 
 msgid "Disconnect"
 msgstr "Se déconnecter"
 
-#, fuzzy
 msgid "Save Connection…"
-msgstr "Nouvelle connexion"
+msgstr ""
 
 msgid "New Group…"
 msgstr "Nouveau groupe…"
@@ -323,9 +316,8 @@ msgstr "Plus de robots"
 msgid "Choose Image…"
 msgstr "Choisir une image…"
 
-#, fuzzy
 msgid "Choose Emoji…"
-msgstr "Choisir…"
+msgstr ""
 
 msgid "Images"
 msgstr "Images"
@@ -535,9 +527,8 @@ msgstr ""
 msgid "Flags"
 msgstr ""
 
-#, fuzzy
 msgid "Choose Emoji"
-msgstr "Choisir une image"
+msgstr ""
 
 msgid "Keyboard"
 msgstr "Clavier"
@@ -551,9 +542,8 @@ msgstr "Disposition du clavier"
 msgid "Grab Keyboard"
 msgstr "Capturer le clavier"
 
-#, fuzzy
 msgid "Right Command lets go of the keyboard"
-msgstr "Ctrl droit libère le clavier"
+msgstr ""
 
 msgid "Right Ctrl lets go of the keyboard"
 msgstr "Ctrl droit libère le clavier"
@@ -977,13 +967,10 @@ msgstr ""
 "{name} a mis fin à la session car il n’a pas pu envoyer son image en vidéo "
 "H.264. Installer ce qui lui manque règle le problème."
 
-#, fuzzy
 msgid ""
 "{name} is not sending its picture as H.264 video, which is smoother and uses "
 "less of the network. Changing two of its settings fixes that."
 msgstr ""
-"{name} n’envoie pas son image en vidéo H.264, plus fluide et moins gourmande "
-"en réseau. Installer ce qui lui manque règle le problème."
 
 msgid ""
 "{name} is not sending its picture as H.264 video, which is smoother and uses "
@@ -1008,9 +995,8 @@ msgstr "Redémarrez ensuite le serveur, puis reconnectez-vous :"
 msgid "Then restart the computer, and connect again."
 msgstr "Redémarrez ensuite l’ordinateur, puis reconnectez-vous."
 
-#, fuzzy
 msgid "Then connect again."
-msgstr "Demandé lors de la connexion"
+msgstr ""
 
 msgid "Copy"
 msgstr "Copier"
@@ -1271,11 +1257,9 @@ msgstr "Quitter le plein écran"
 msgid "Desktop of {name}"
 msgstr "Bureau de {name}"
 
-#, fuzzy
 msgid ""
 "Keys and shortcuts go to the remote desktop. Right Command lets go of them."
 msgstr ""
-"Les touches et raccourcis vont au bureau distant. Ctrl droit les libère."
 
 msgid ""
 "Keys and shortcuts go to the remote desktop. Right Ctrl lets go of them."
@@ -1297,9 +1281,8 @@ msgstr "La capture d’écran n’a pas pu être enregistrée"
 msgid "Width"
 msgstr ""
 
-#, fuzzy
 msgid "Height"
-msgstr "Clair"
+msgstr ""
 
 msgid "Scaling"
 msgstr "Mise à l’échelle"
@@ -1316,9 +1299,8 @@ msgstr ""
 msgid "Mote {version} is available"
 msgstr ""
 
-#, fuzzy
 msgid "Update Available"
-msgstr "Meilleur disponible"
+msgstr ""
 
 msgid "You have {old}."
 msgstr ""
@@ -1332,16 +1314,14 @@ msgstr ""
 msgid "Later"
 msgstr ""
 
-#, fuzzy
 msgid "Copy Command"
-msgstr "Commandes"
+msgstr ""
 
 msgid "Update"
 msgstr ""
 
-#, fuzzy
 msgid "Updating to {version}"
-msgstr "Nouveautés de la version {version}"
+msgstr ""
 
 msgid "Updating Mote"
 msgstr ""
@@ -1349,9 +1329,8 @@ msgstr ""
 msgid "Hide"
 msgstr ""
 
-#, fuzzy
 msgid "Updated to {version}"
-msgstr "Nouveautés de la version {version}"
+msgstr ""
 
 msgid "Restart to use it."
 msgstr ""
@@ -1368,13 +1347,11 @@ msgstr ""
 msgid "Restart Now"
 msgstr ""
 
-#, fuzzy
 msgid "Update Available…"
-msgstr "Meilleur disponible"
+msgstr ""
 
-#, fuzzy
 msgid "Updating…"
-msgstr "Analyse en cours…"
+msgstr ""
 
 msgid "Restart to Update…"
 msgstr ""
@@ -1391,9 +1368,8 @@ msgstr ""
 msgid "Version {version} is the newest."
 msgstr ""
 
-#, fuzzy
 msgid "Could Not Check for Updates"
-msgstr "Connexion impossible"
+msgstr ""
 
 msgid "Mote is updated"
 msgstr ""
@@ -1404,21 +1380,17 @@ msgstr ""
 msgid "Software, or flatpak update in a terminal, can install it instead."
 msgstr ""
 
-#, fuzzy
 msgid "Could Not Update"
-msgstr "Connexion impossible"
+msgstr ""
 
-#, fuzzy
 msgid "Edit Group"
-msgstr "Aucun groupe"
+msgstr ""
 
-#, fuzzy
 msgid "Remove Emoji"
-msgstr "Retirer"
+msgstr ""
 
-#, fuzzy
 msgid "Remove Image"
-msgstr "Retirer {name}"
+msgstr ""
 
 msgid "Blue"
 msgstr ""
@@ -1426,9 +1398,8 @@ msgstr ""
 msgid "Teal"
 msgstr ""
 
-#, fuzzy
 msgid "Green"
-msgstr "Grec"
+msgstr ""
 
 msgid "Yellow"
 msgstr ""
@@ -1451,16 +1422,14 @@ msgstr ""
 msgid "Brown"
 msgstr ""
 
-#, fuzzy
 msgid "Custom Color"
-msgstr "Personnalisé"
+msgstr ""
 
 msgid "Emoji"
 msgstr ""
 
-#, fuzzy
 msgid "Image"
-msgstr "Images"
+msgstr ""
 
 msgid "Scan Again"
 msgstr "Analyser à nouveau"
@@ -1592,15 +1561,3 @@ msgstr "Une session à côté des connexions enregistrées"
 
 msgid "Hyprlab"
 msgstr "Hyprlab"
-
-#~ msgid "Rename"
-#~ msgstr "Renommer"
-
-#~ msgid "Rename Group…"
-#~ msgstr "Renommer le groupe…"
-
-#~ msgid "Ungroup"
-#~ msgstr "Retirer du groupe"
-
-#~ msgid "Show Groups"
-#~ msgstr "Afficher les groupes"
