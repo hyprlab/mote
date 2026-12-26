@@ -13,7 +13,8 @@ wrong, awkward or missing is worth as much as a patch.
 - **Suggest a feature:** an issue describing what you are trying to do, rather
   than the control you imagine, gets the best result.
 - **Translate:** no Rust needed, and everything a translator wants is in
-  [po/README.md](../po/README.md), from the template to sending the file in.
+  [po/README.md](../po/README.md). An update sends back only the files it
+  filled in from `po/todo`.
 - **Design and UX:** GNOME HIG corrections, layout and wording feedback are
   welcome as issues.
 - **Code:** send a pull request; see below. Mote is built in the sections
@@ -27,6 +28,8 @@ wrong, awkward or missing is worth as much as a patch.
   [BUILDING.md](BUILDING.md) has the dependencies.
 - Match the surrounding code: the codebase comments *why*, not *what*, and
   user-facing strings go through `i18n()`.
+- New or changed strings mean the template and the translators' files need a
+  refresh: `tools/update-pot.sh`.
 - There's no CLA. By opening a pull request you agree your contribution ships
   under the [AGPL-3.0-or-later](../LICENSE), and that it may be adapted before
   it lands. A translation's pull request lists what was changed in it.
