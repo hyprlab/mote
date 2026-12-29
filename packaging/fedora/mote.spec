@@ -4,7 +4,7 @@
 %global debug_package %{nil}
 
 Name:           mote
-Version:        1.9.1
+Version:        1.9.2
 Release:        1%{?dist}
 Summary:        Connect to Linux desktops over RDP and VNC
 License:        AGPL-3.0-or-later
@@ -73,6 +73,9 @@ done
 %{_datadir}/icons/hicolor/symbolic/apps/%{appid}-symbolic.svg
 
 %changelog
+* Tue Dec 29 2026 Hyprlab <hyprlab@proton.me> - 1.9.2-1
+- Connections to GNOME Remote Login no longer hang after the first sign-in
+
 * Tue Dec 29 2026 Hyprlab <hyprlab@proton.me> - 1.9.1-1
 - Encryption libraries updated for their published security fixes
 
