@@ -72,6 +72,10 @@ impl Failure {
         match error.kind() {
             ConnectorErrorKind::AccessDenied => Self::NotAllowed,
             ConnectorErrorKind::Credssp(_) => Self::Refused,
+            ConnectorErrorKind::Rdstls(code) => {
+                tracing::warn!("RDSTLS: the handover was refused: {code}");
+                Self::Refused
+            }
             ConnectorErrorKind::Negotiation(failure) => Self::Security(security(failure.code())),
             _ => {
                 let text = describe(error);

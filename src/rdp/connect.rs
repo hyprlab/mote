@@ -194,24 +194,15 @@ async fn attempt(
         connector = with_redirection(connector, pdu);
     }
 
-    // A redirection with an encrypted password takes RDSTLS, which the
-    // connector can't ask for: ask here, and let it take the reply as if it
-    // had asked itself.
-    let rdstls = redirect.filter(|pdu| rdstls::needed(pdu));
-    let should_upgrade = match rdstls {
-        Some(pdu) => {
-            rdstls::send_request(&mut framed, pdu).await?;
-            connector.state = ClientConnectorState::ConnectionInitiationWaitConfirm {
-                requested_protocol: SecurityProtocol::RDSTLS,
-            };
-            ironrdp_tokio::connect_begin(&mut framed, &mut connector)
-                .await
-                .map_err(|e| Failure::opening(&e))?
+    let should_upgrade = ironrdp_tokio::connect_begin(&mut framed, &mut connector)
+        .await
+        .map_err(|e| Failure::opening(&e))?;
+    let by_rdstls = matches!(
+        connector.state,
+        ClientConnectorState::EnhancedSecurityUpgrade {
+            selected_protocol: SecurityProtocol::RDSTLS
         }
-        None => ironrdp_tokio::connect_begin(&mut framed, &mut connector)
-            .await
-            .map_err(|e| Failure::opening(&e))?,
-    };
+    );
     let (stream, leftover) = framed.into_inner();
     // The certificate is checked here, by fingerprint, before anything is
     // sent: servers on a LAN have self-signed certificates no authority
@@ -223,7 +214,7 @@ async fn attempt(
     )
     .await
     .map_err(|e| Failure::tls(&e))?;
-    let mut tls = super::tap::Tap::new(tls);
+    let tls = super::tap::Tap::new(tls);
     let der = certificate
         .to_der()
         .map_err(|e| Failure::Protocol(e.to_string()))?;
@@ -235,7 +226,7 @@ async fn attempt(
         tracing::info!(
             "following a redirection: flags {:?}, RDSTLS {}, certificate as announced {}",
             pdu.flags,
-            rdstls.is_some(),
+            by_rdstls,
             vouched
         );
     }
@@ -254,12 +245,6 @@ async fn attempt(
         _ => Attempt::Failed(failure),
     };
 
-    let by_rdstls = rdstls.is_some();
-    if let Some(pdu) = rdstls {
-        rdstls::authenticate(&mut tls, &target.username, &target.domain, pdu)
-            .await
-            .map_err(fail)?;
-    }
     let upgraded = ironrdp_tokio::mark_as_upgraded(should_upgrade, &mut connector);
     let tls: Box<dyn Stream> = Box::new(tls);
     let mut framed = TokioFramed::new_with_leftover(tls, leftover);
@@ -504,8 +489,14 @@ fn with_redirection(connector: ClientConnector, pdu: &ServerRedirectionPdu) -> C
     if let Some(token) = rdstls::routing_token(pdu) {
         connector = connector.with_load_balance_info(token);
     }
-    if let Some(password) = &pdu.password {
-        connector = connector.with_redirection_password_cookie(password.clone());
+    if let Some(password) = pdu.password.clone() {
+        connector = if rdstls::needed(pdu) {
+            // The connector asks for RDSTLS and runs its exchange.
+            let guid = pdu.redirection_guid.clone().unwrap_or_default();
+            connector.with_rdstls_redirection(guid, password)
+        } else {
+            connector.with_redirection_password_cookie(password)
+        };
     }
     connector
 }
@@ -601,5 +592,130 @@ struct NoKdc;
 impl NetworkClient for NoKdc {
     async fn send(&mut self, _: &NetworkRequest) -> ConnectorResult<Vec<u8>> {
         Err(ironrdp_connector::general_err!("Kerberos is not supported"))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use ironrdp_connector::Sequence as _;
+    use ironrdp_core::{WriteBuf, encode_vec};
+    use ironrdp_pdu::nego::{ConnectionConfirm, ResponseFlags};
+    use ironrdp_pdu::rdp::rdstls::{
+        RDSTLS_VERSION_1, RdstlsAuthenticationResponse, RdstlsCapabilities, RdstlsResultCode,
+    };
+    use ironrdp_pdu::x224::X224;
+
+    use super::*;
+
+    fn target() -> Target {
+        Target {
+            protocol: crate::connection::Protocol::Rdp,
+            allow_unencrypted: false,
+            vnc_codec: Default::default(),
+            resize: true,
+            host: "server".into(),
+            port: 3389,
+            addresses: vec![("server".into(), 3389)],
+            username: "u".into(),
+            password: String::new(),
+            domain: String::new(),
+            width: 1024,
+            height: 768,
+            scale: 100,
+            quality: Quality::Best,
+            network: Network::Lan,
+            clipboard: false,
+            clipboard_files: false,
+            sound: false,
+            microphone: false,
+            folder: None,
+            via: Via::Direct,
+            wake: None,
+            reconnect: false,
+            keyboard_layout: 0x409,
+        }
+    }
+
+    /// The connector as GNOME Remote Login's redirection sets it up, past
+    /// TLS and waiting for the server's RDSTLS capabilities.
+    fn redirected() -> ClientConnector {
+        let pdu = ServerRedirectionPdu {
+            flags: ServerRedirectionFlags::PASSWORD_IS_PK_ENCRYPTED,
+            redirection_guid: Some(vec![0xAA, 0xBB]),
+            password: Some(vec![1, 2, 3]),
+            ..Default::default()
+        };
+        let config = config(&target(), &super::super::audio::Audio::new(false, false));
+        let address = std::net::SocketAddr::from(([127, 0, 0, 1], 0));
+        let mut connector = with_redirection(ClientConnector::new(config, address), &pdu);
+        step(&mut connector, &[]);
+        let ClientConnectorState::ConnectionInitiationWaitConfirm { requested_protocol } =
+            connector.state
+        else {
+            panic!("no connection request");
+        };
+        assert!(requested_protocol.contains(SecurityProtocol::RDSTLS));
+        let confirm = encode_vec(&X224(ConnectionConfirm::Response {
+            flags: ResponseFlags::empty(),
+            protocol: SecurityProtocol::RDSTLS,
+        }))
+        .unwrap();
+        step(&mut connector, &confirm);
+        assert!(connector.should_perform_security_upgrade());
+        connector.mark_security_upgrade_as_done();
+        assert!(!connector.should_perform_credssp());
+        connector
+    }
+
+    fn step(connector: &mut ClientConnector, input: &[u8]) -> Vec<u8> {
+        let mut out = WriteBuf::new();
+        connector.step(input, None, &mut out).unwrap();
+        out.filled().to_vec()
+    }
+
+    fn response(result_code: RdstlsResultCode) -> Vec<u8> {
+        encode_vec(&RdstlsAuthenticationResponse { result_code }).unwrap()
+    }
+
+    #[test]
+    fn goes_on_after_rdstls() {
+        let mut connector = redirected();
+        let capabilities = encode_vec(&RdstlsCapabilities {
+            supported_versions: RDSTLS_VERSION_1,
+        })
+        .unwrap();
+        assert_eq!(
+            step(&mut connector, &capabilities),
+            [
+                1, 0, 2, 0, 1, 0, // version, type, data type
+                2, 0, 0xAA, 0xBB, // GUID
+                4, 0, b'u', 0, 0, 0, // "u" and its null
+                2, 0, 0, 0, // an empty domain: the null alone
+                3, 0, 1, 2, 3, // the password blob, as received
+            ]
+        );
+        assert!(step(&mut connector, &response(RdstlsResultCode::SUCCESS)).is_empty());
+        // The client speaks next: the server waits for its MCS Connect Initial.
+        assert!(connector.next_pdu_hint().is_none());
+        let initial = step(&mut connector, &[]);
+        assert_eq!(initial[4..9], [0x02, 0xF0, 0x80, 0x7F, 0x65]);
+    }
+
+    #[test]
+    fn a_refused_handover_reads_as_refused() {
+        let mut connector = redirected();
+        let capabilities = encode_vec(&RdstlsCapabilities {
+            supported_versions: RDSTLS_VERSION_1,
+        })
+        .unwrap();
+        step(&mut connector, &capabilities);
+        let error = connector
+            .step(
+                &response(RdstlsResultCode::LOGON_FAILURE),
+                None,
+                &mut WriteBuf::new(),
+            )
+            .unwrap_err();
+        assert!(matches!(Failure::from_connector(&error), Failure::Refused));
     }
 }

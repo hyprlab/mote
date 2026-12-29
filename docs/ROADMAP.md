@@ -48,9 +48,6 @@ is to go upstream:
 - GNOME Remote Desktop's Server Redirection PDU carries version 1 in its
   Share Control Header, as everything FreeRDP builds does; IronRDP accepts
   only 0 there. Mote rewrites the version before IronRDP reads the PDU.
-- The handover a redirection leads to needs RDSTLS, which IronRDP's
-  connector doesn't offer. Mote asks for it and does its exchange, then
-  lets the connector carry on.
 - IronRDP's sound channel answers the server's Training PDU with eight
   bytes less than the `wPackSize` the server sent; GNOME Remote Desktop
   checks the size and sends no sound after it. Mote answers the training
