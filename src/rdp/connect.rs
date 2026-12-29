@@ -1,7 +1,7 @@
 //! The connection sequence: the way there, TLS, the certificate check, NLA,
 //! and the redirections a server can ask for on the way.
 
-use ironrdp_connector::credssp::CredsspSequence;
+use ironrdp_connector::credssp::{CredsspAuth, CredsspSequence};
 use ironrdp_connector::sspi::generator::NetworkRequest;
 use ironrdp_connector::{
     BitmapConfig, ClientConnector, ClientConnectorState, Config, ConnectionOutcome,
@@ -369,7 +369,7 @@ async fn credssp(
         selected_protocol,
         server_name,
         public_key,
-        None,
+        CredsspAuth::Ntlm,
     )?;
     let mut buf = ironrdp_core::WriteBuf::new();
     ironrdp_tokio::perform_credssp(framed, &mut NoKdc, &mut buf, sequence, request).await?;
@@ -510,6 +510,10 @@ fn with_redirection(connector: ClientConnector, pdu: &ServerRedirectionPdu) -> C
     connector
 }
 
+#[expect(
+    deprecated,
+    reason = "`enable_audio_playback` has to be given, and says all Mote needs"
+)]
 fn config(target: &Target, audio: &super::audio::Audio) -> Config {
     let client_name = gtk::glib::host_name().chars().take(15).collect::<String>();
     Config {
@@ -562,6 +566,7 @@ fn config(target: &Target, audio: &super::audio::Audio) -> Config {
             lossy_compression: true,
             color_depth: 32,
             codecs: client_codecs_capabilities(&[]).unwrap_or_default(),
+            drawing_orders: false,
         }),
         dig_product_id: String::new(),
         client_dir: String::new(),
@@ -577,6 +582,7 @@ fn config(target: &Target, audio: &super::audio::Audio) -> Config {
         autologon: !target.password.is_empty(),
         enable_audio_playback: audio.plays(),
         enable_audio_capture: audio.records(),
+        audio_playback_mode: None,
         performance_flags: PerformanceFlags::default(),
         license_cache: None,
         timezone_info: TimezoneInfo::default(),
@@ -585,6 +591,7 @@ fn config(target: &Target, audio: &super::audio::Audio) -> Config {
         pointer_software_rendering: false,
         multitransport_flags: None,
         support_dyn_vc_gfx_protocol: true,
+        rdp_version: gcc::RdpVersion::V5_PLUS,
     }
 }
 

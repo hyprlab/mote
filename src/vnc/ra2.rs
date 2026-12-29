@@ -13,9 +13,9 @@ use aes::{Aes128, Aes256};
 use eax::Eax;
 use eax::aead::generic_array::GenericArray;
 use eax::aead::{AeadInPlace, KeyInit};
-use rsa::rand_core::{OsRng, RngCore};
+use getrandom::SysRng;
 use rsa::traits::PublicKeyParts;
-use rsa::{BigUint, Pkcs1v15Encrypt, RsaPrivateKey, RsaPublicKey};
+use rsa::{BoxedUint, Pkcs1v15Encrypt, PrivateKey, PublicKey};
 use sha1::Sha1;
 use sha2::{Digest, Sha256};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, ReadBuf};
@@ -35,7 +35,7 @@ const CHUNK: usize = 8192;
 
 /// The server's public key, as it came.
 pub(super) struct ServerKey {
-    key: RsaPublicKey,
+    key: PublicKey,
     /// Its length, modulus and exponent, as the hashes take them.
     pub(super) bytes: Vec<u8>,
 }
@@ -50,10 +50,9 @@ pub(super) async fn server_key(stream: &mut Box<dyn Stream>) -> Result<ServerKey
     let mut parts = vec![0; length * 2];
     stream.read_exact(&mut parts).await.map_err(lost)?;
     let (modulus, exponent) = parts.split_at(length);
-    let key = RsaPublicKey::new_with_max_size(
-        BigUint::from_bytes_be(modulus),
-        BigUint::from_bytes_be(exponent),
-        8192,
+    let key = PublicKey::new(
+        BoxedUint::from_be_slice_vartime(modulus),
+        BoxedUint::from_be_slice_vartime(exponent),
     )
     .map_err(|e| Failure::Protocol(format!("the server's RSA key: {e}")))?;
     let mut bytes = bits.to_be_bytes().to_vec();
@@ -64,14 +63,14 @@ pub(super) async fn server_key(stream: &mut Box<dyn Stream>) -> Result<ServerKey
 /// This side's key: one for as long as the app runs, as making one takes
 /// a moment. It only ever decrypts the server's random number, which the
 /// server chooses afresh each time.
-fn client_key() -> Result<&'static (RsaPrivateKey, Vec<u8>), Failure> {
-    static KEY: OnceLock<Result<(RsaPrivateKey, Vec<u8>), String>> = OnceLock::new();
+fn client_key() -> Result<&'static (PrivateKey, Vec<u8>), Failure> {
+    static KEY: OnceLock<Result<(PrivateKey, Vec<u8>), String>> = OnceLock::new();
     KEY.get_or_init(|| {
-        let key = RsaPrivateKey::new(&mut OsRng, CLIENT_BITS).map_err(|e| e.to_string())?;
+        let key = PrivateKey::new(&mut SysRng, CLIENT_BITS).map_err(|e| e.to_string())?;
         let length = CLIENT_BITS / 8;
         let mut bytes = (CLIENT_BITS as u32).to_be_bytes().to_vec();
-        bytes.extend(padded(&key.n().to_bytes_be(), length));
-        bytes.extend(padded(&key.e().to_bytes_be(), length));
+        bytes.extend(padded(&key.n_bytes(), length));
+        bytes.extend(padded(&key.e_bytes(), length));
         Ok((key, bytes))
     })
     .as_ref()
@@ -112,10 +111,10 @@ pub(super) async fn sign_in(
         )));
     }
     let mut client_random = vec![0; random_length];
-    OsRng.fill_bytes(&mut client_random);
+    super::random(&mut client_random);
     let sealed = server
         .key
-        .encrypt(&mut OsRng, Pkcs1v15Encrypt, &client_random)
+        .encrypt(&mut SysRng, Pkcs1v15Encrypt, &client_random)
         .map_err(|e| Failure::Protocol(format!("sealing a random number: {e}")))?;
     let mut message = (sealed.len() as u16).to_be_bytes().to_vec();
     message.extend(sealed);

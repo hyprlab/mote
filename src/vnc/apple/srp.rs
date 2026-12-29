@@ -4,14 +4,18 @@
 //! Each side proves it knows the password, so a server that answers with
 //! the right proof holds the account's verifier, which is what verifies it.
 
-use rsa::rand_core::{OsRng, RngCore};
-use rsa::{BigUint, Pkcs1v15Encrypt};
+use crypto_bigint::modular::BoxedMontyForm;
+use crypto_bigint::{BoxedUint, ConcatenatingMul};
+use getrandom::SysRng;
+use rsa::Pkcs1v15Encrypt;
 use sha2::{Digest, Sha256, Sha512};
 use zeroize::Zeroizing;
 
 use super::{ServerKey, envelope, framed, message, send};
 use crate::remote::Failure;
 use crate::remote::route::Stream;
+use crate::vnc::group::{self, Group, fixed};
+use crate::vnc::random;
 
 /// RFC 3526's 4096-bit prime, which macOS uses with a generator of 5. A
 /// server offering any other group is turned away: SRP is only as strong
@@ -33,7 +37,7 @@ const PRIME: &str = "\
     DBBBC2DB04DE8EF92E8EFC141FBECAA6287C59474E6BC05D99B2964FA090C3A2\
     233BA186515BE7ED1F612970CEE2D7AFB81BDD762170481CD0069127D5B05AA9\
     93B4EA988D8FDDC186FFB7DC90A6C08F4DF435C934063199FFFFFFFFFFFFFFFF";
-const GENERATOR: u32 = 5;
+const GENERATOR: u8 = 5;
 /// The group's size in bytes, to which its numbers are padded.
 const SIZE: usize = 512;
 
@@ -60,7 +64,7 @@ pub(in crate::vnc) async fn sign_in(
     plain.extend_from_slice(&identity);
     let sealed = key
         .key
-        .encrypt(&mut OsRng, Pkcs1v15Encrypt, &plain)
+        .encrypt(&mut SysRng, Pkcs1v15Encrypt, &plain)
         .map_err(|e| Failure::Protocol(format!("the server's RSA key: {e}")))?;
     let mut first = envelope(2).to_vec();
     first.extend_from_slice(&(sealed.len() as u16).to_be_bytes());
@@ -82,7 +86,7 @@ pub(in crate::vnc) async fn sign_in(
     inner.extend_from_slice(&(proof.options.len() as u16).to_be_bytes());
     inner.extend_from_slice(&proof.options);
     let mut nonce = [0; 16];
-    OsRng.fill_bytes(&mut nonce);
+    random(&mut nonce);
     inner.push(nonce.len() as u8);
     inner.extend_from_slice(&nonce);
     let mut second = envelope(2).to_vec();
@@ -138,14 +142,17 @@ impl Challenge {
         let rounds = u64::from_be_bytes(rounds.try_into().unwrap());
         let options = at.long().ok_or_else(|| bad("options"))?;
 
-        if BigUint::from_bytes_be(prime) != group() {
+        if trimmed(prime) != prime_bytes() {
             return Err(Failure::Protocol("an SRP group other than macOS's".into()));
         }
-        if BigUint::from_bytes_be(generator) != BigUint::from(GENERATOR) {
+        if trimmed(generator) != [GENERATOR] {
             return Err(Failure::Protocol("an SRP generator other than 5".into()));
         }
-        let number = BigUint::from_bytes_be(public);
-        if number.clone() % group() == BigUint::default() {
+        let public = trimmed(public);
+        if public.len() > SIZE {
+            return Err(bad("number"));
+        }
+        if group().number(public).is_zero().into() {
             return Err(Failure::Protocol("an SRP number of zero".into()));
         }
         if rounds == 0 || rounds > MAX_ROUNDS {
@@ -153,7 +160,7 @@ impl Challenge {
         }
         Ok(Self {
             salt: salt.to_vec(),
-            public: pad(&number),
+            public: fixed(public, SIZE),
             rounds: rounds as u32,
             options: options.to_vec(),
         })
@@ -186,16 +193,35 @@ impl<'a> Cursor<'a> {
     }
 }
 
-fn group() -> BigUint {
-    BigUint::parse_bytes(PRIME.as_bytes(), 16).expect("the prime is hexadecimal")
+/// A big-endian number without the zeros before it.
+fn trimmed(number: &[u8]) -> &[u8] {
+    let zeros = number.iter().take_while(|byte| **byte == 0).count();
+    &number[zeros..]
+}
+
+fn prime_bytes() -> Vec<u8> {
+    PRIME
+        .as_bytes()
+        .chunks(2)
+        .map(|pair| {
+            let pair = std::str::from_utf8(pair).expect("the prime is ASCII");
+            u8::from_str_radix(pair, 16).expect("the prime is hexadecimal")
+        })
+        .collect()
+}
+
+fn group() -> Group {
+    Group::new(&prime_bytes()).expect("the prime is odd")
 }
 
 /// A number of the group, padded to its size.
-fn pad(number: &BigUint) -> Vec<u8> {
-    let bytes = number.to_bytes_be();
-    let mut out = vec![0; SIZE.saturating_sub(bytes.len())];
-    out.extend_from_slice(&bytes);
-    out
+fn pad(number: &BoxedMontyForm) -> Vec<u8> {
+    group::bytes(number, SIZE)
+}
+
+/// A number to raise another to. The exponents of SRP are not reduced.
+fn exponent(bytes: &[u8]) -> BoxedUint {
+    BoxedUint::from_be_slice_vartime(bytes)
 }
 
 fn hash(parts: &[&[u8]]) -> [u8; 64] {
@@ -222,18 +248,18 @@ struct Proof {
 /// bytes, and an empty user name in the hashes, as the name went under RSA.
 fn prove(challenge: &Challenge, password: &str) -> Proof {
     let mut secret = [0; 64];
-    OsRng.fill_bytes(&mut secret);
+    random(&mut secret);
     prove_with(challenge, password, &secret)
 }
 
 fn prove_with(challenge: &Challenge, password: &str, secret: &[u8]) -> Proof {
     let n = group();
-    let g = BigUint::from(GENERATOR);
-    let (n_bytes, g_bytes) = (pad(&n), pad(&g));
-    let k = BigUint::from_bytes_be(&hash(&[&n_bytes, &g_bytes]));
-    let a = BigUint::from_bytes_be(secret);
-    let public = pad(&g.modpow(&a, &n));
-    let u = BigUint::from_bytes_be(&hash(&[&public, &challenge.public]));
+    let g = n.number(&[GENERATOR]);
+    let (n_bytes, g_bytes) = (prime_bytes(), pad(&g));
+    let k = n.number(&hash(&[&n_bytes, &g_bytes]));
+    let a = exponent(secret);
+    let public = pad(&g.pow(&a));
+    let u = exponent(&hash(&[&public, &challenge.public]));
 
     let mut stretched = Zeroizing::new([0; 128]);
     pbkdf2::pbkdf2_hmac::<Sha512>(
@@ -243,13 +269,12 @@ fn prove_with(challenge: &Challenge, password: &str, secret: &[u8]) -> Proof {
         stretched.as_mut(),
     );
     let inner = Zeroizing::new(hash(&[b":", stretched.as_ref()]));
-    let x = BigUint::from_bytes_be(&hash(&[&challenge.salt, inner.as_ref()]));
+    let x = exponent(&hash(&[&challenge.salt, inner.as_ref()]));
 
     // S = (B - k·g^x)^(a + u·x), all mod N.
-    let b = BigUint::from_bytes_be(&challenge.public);
-    let kgx = (k * g.modpow(&x, &n)) % &n;
-    let base = (b + &n - kgx) % &n;
-    let shared = base.modpow(&(a + u * x), &n);
+    // Raised to a and to u·x apart, so the exponents need no adding up.
+    let base = n.number(&challenge.public).sub(&k.mul(&g.pow(&x)));
+    let shared = base.pow(&a).mul(&base.pow(&u.concatenating_mul(&x)));
     let key = Zeroizing::new(hash(&[&pad(&shared)]));
 
     let (hn, hg) = (hash(&[&n_bytes]), hash(&[&g_bytes]));
@@ -278,22 +303,27 @@ mod tests {
 
     /// The server's side of SRP-6a, to check this side's against: the
     /// verifier from the password, and the shared key from `A`.
-    fn server(password: &str, salt: &[u8], rounds: u32, b: &BigUint) -> (BigUint, Vec<u8>) {
+    fn server(
+        password: &str,
+        salt: &[u8],
+        rounds: u32,
+        b: &BoxedUint,
+    ) -> (BoxedMontyForm, Vec<u8>) {
         let n = group();
-        let g = BigUint::from(GENERATOR);
+        let g = n.number(&[GENERATOR]);
         let mut stretched = [0; 128];
         pbkdf2::pbkdf2_hmac::<Sha512>(password.as_bytes(), salt, rounds, &mut stretched);
-        let x = BigUint::from_bytes_be(&hash(&[salt, &hash(&[b":", &stretched])]));
-        let v = g.modpow(&x, &n);
-        let k = BigUint::from_bytes_be(&hash(&[&pad(&n), &pad(&g)]));
-        let public = (k * &v + g.modpow(b, &n)) % &n;
+        let x = exponent(&hash(&[salt, &hash(&[b":", &stretched])]));
+        let v = g.pow(&x);
+        let k = n.number(&hash(&[&prime_bytes(), &pad(&g)]));
+        let public = k.mul(&v).add(&g.pow(b));
         (v, pad(&public))
     }
 
     #[test]
     fn both_sides_reach_the_same_key_and_proofs() {
         let salt = [7; 32];
-        let b = BigUint::from_bytes_be(&[0x5a; 64]);
+        let b = exponent(&[0x5a; 64]);
         let (v, public) = server("hunter2", &salt, 1000, &b);
         let challenge = Challenge {
             salt: salt.to_vec(),
@@ -304,13 +334,29 @@ mod tests {
         let proof = prove_with(&challenge, "hunter2", &[0x3c; 64]);
 
         // The server's S = (A·v^u)^b.
-        let n = group();
-        let a = BigUint::from_bytes_be(&proof.public);
-        let u = BigUint::from_bytes_be(&hash(&[&proof.public, &public]));
-        let shared = (a * v.modpow(&u, &n)).modpow(&b, &n);
+        let a = group().number(&proof.public);
+        let u = exponent(&hash(&[&proof.public, &public]));
+        let shared = a.mul(&v.pow(&u)).pow(&b);
         let key = hash(&[&pad(&shared)]);
         assert_eq!(*proof.key, key);
         assert_eq!(proof.m2, hash(&[&proof.public, &proof.m1, &key]));
+
+        // The start of both proofs, worked out apart from this code, with
+        // Python's integers and hashlib.
+        assert_eq!(
+            proof.m1[..16],
+            [
+                0xdf, 0x3a, 0x88, 0x1d, 0x50, 0xc6, 0xa4, 0xf7, 0x2f, 0x15, 0xab, 0x99, 0xcb, 0x05,
+                0xb2, 0x08
+            ]
+        );
+        assert_eq!(
+            proof.m2[..16],
+            [
+                0x58, 0xb4, 0xde, 0x9f, 0x76, 0x44, 0xfd, 0xcb, 0xe0, 0x07, 0xca, 0xd9, 0x0c, 0xa1,
+                0x7f, 0x0e
+            ]
+        );
 
         // A wrong password reaches another key.
         let wrong = prove_with(&challenge, "hunter3", &[0x3c; 64]);
@@ -324,7 +370,7 @@ mod tests {
             body.extend_from_slice(&(bytes.len() as u16).to_be_bytes());
             body.extend_from_slice(bytes);
         };
-        field(&mut body, &pad(&group()));
+        field(&mut body, &prime_bytes());
         field(&mut body, &[5]);
         body.push(32);
         body.extend_from_slice(&[1; 32]);

@@ -7,6 +7,7 @@ mod apple;
 mod clipboard;
 mod decode;
 mod dh;
+mod group;
 mod h264;
 mod handshake;
 mod input;
@@ -51,6 +52,12 @@ pub(crate) fn start(target: Target) -> (Handle, mpsc::Receiver<Event>) {
         tracing::error!("starting a session thread: {e}");
     }
     (Handle::new(commands), events)
+}
+
+/// Fill `bytes` from the system's source of random numbers. There is no
+/// going on without one: every key here starts from it.
+fn random(bytes: &mut [u8]) {
+    getrandom::fill(bytes).expect("the system has random numbers");
 }
 
 async fn run(

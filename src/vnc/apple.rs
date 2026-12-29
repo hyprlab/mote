@@ -17,10 +17,10 @@ pub(super) use records::{ENCRYPTION_INFO, MISC_STATUS, Rekeys, start};
 use aes::Aes128;
 use aes::cipher::generic_array::GenericArray;
 use aes::cipher::{BlockEncrypt, KeyInit};
+use getrandom::SysRng;
 use rsa::pkcs1::DecodeRsaPublicKey;
 use rsa::pkcs8::DecodePublicKey;
-use rsa::rand_core::{OsRng, RngCore};
-use rsa::{Pkcs1v15Encrypt, RsaPublicKey};
+use rsa::{Pkcs1v15Encrypt, PublicKey};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
 use super::dh::{self, APPLE_DH};
@@ -139,7 +139,7 @@ impl Ways {
 
 /// The server's RSA key, as it came.
 pub(super) struct ServerKey {
-    key: RsaPublicKey,
+    key: PublicKey,
 }
 
 /// Choose Apple's RSA type and ask for the server's key. macOS takes the
@@ -155,8 +155,8 @@ pub(super) async fn server_key(stream: &mut Box<dyn Stream>) -> Result<ServerKey
     let length = answer.get(2..6).ok_or_else(bad)?;
     let length = u32::from_be_bytes(length.try_into().unwrap()) as usize;
     let der = answer.get(6..6 + length).ok_or_else(bad)?;
-    let key = RsaPublicKey::from_public_key_der(der)
-        .or_else(|_| RsaPublicKey::from_pkcs1_der(der))
+    let key = PublicKey::from_public_key_der(der)
+        .or_else(|_| PublicKey::from_pkcs1_der(der))
         .map_err(|e| Failure::Protocol(format!("the server's RSA key: {e}")))?;
     Ok(ServerKey { key })
 }
@@ -172,7 +172,7 @@ pub(super) async fn rsa_sign_in(
     password: &str,
 ) -> Result<[u8; 16], Failure> {
     let mut secret = [0; 16];
-    OsRng.fill_bytes(&mut secret);
+    super::random(&mut secret);
     let mut account = dh::credentials(username, password)?;
     let cipher = Aes128::new(&secret.into());
     for block in account.as_chunks_mut::<16>().0 {
@@ -180,7 +180,7 @@ pub(super) async fn rsa_sign_in(
     }
     let sealed = key
         .key
-        .encrypt(&mut OsRng, Pkcs1v15Encrypt, &secret)
+        .encrypt(&mut SysRng, Pkcs1v15Encrypt, &secret)
         .map_err(|e| Failure::Protocol(format!("the server's RSA key: {e}")))?;
     let mut body = envelope(1).to_vec();
     body.extend_from_slice(&account);

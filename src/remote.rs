@@ -277,6 +277,10 @@ impl Handle {
 /// The gateway's NTLM brings a second crypto provider into rustls, which
 /// then can't choose; ring is the one the rest of the engine was built on.
 /// Called before any TLS; only the first call does anything.
+#[expect(
+    deprecated,
+    reason = "for want of post-quantum key exchange alone, which ring has never had"
+)]
 pub(crate) fn use_ring() {
     let _ = rustls::crypto::ring::default_provider().install_default();
 }

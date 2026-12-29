@@ -30,9 +30,9 @@ toml = "1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 # The RDP engine. The `ironrdp` umbrella crate lags its parts (it pins an
 # older connector), so the parts are named one by one, all from one release.
-ironrdp-connector = "0.12"
-ironrdp-session = "0.13"
-ironrdp-tokio = "0.12"
+ironrdp-connector = "0.13"
+ironrdp-session = "0.14"
+ironrdp-tokio = "0.13"
 ironrdp-tls = { version = "0.3", features = ["rustls-ring"] }
 ironrdp-input = "0.9"
 ironrdp-graphics = "0.11"
@@ -40,14 +40,14 @@ ironrdp-pdu = "0.11"
 ironrdp-core = "0.3"
 ironrdp-dvc = "0.10"
 # Display Control, which resizes the remote desktop with the window.
-ironrdp-displaycontrol = "0.10"
+ironrdp-displaycontrol = "0.11"
 # The Graphics Pipeline, which GNOME Remote Desktop requires.
 ironrdp-egfx = "0.5"
 # The shared clipboard.
 ironrdp-cliprdr = "0.9"
 # Sound from the server, and the microphone to it.
 ironrdp-rdpsnd = "0.11"
-ironrdp-rdpeai = "0.2"
+ironrdp-rdpeai = "0.3"
 # Static channels, which Mote wraps the sound channel's in.
 ironrdp-svc = "0.10"
 # A shared folder, served by IronRDP's backend for Unix, and the calls
@@ -91,7 +91,9 @@ zune-core = "0.5"
 # VNC's own encryption: RSA-AES (RSA, AES in EAX mode, SHA-1 and SHA-256),
 # Apple's Diffie-Hellman (MD5 and AES), and Apple's SRP (SHA-512 and PBKDF2,
 # then AES and SHA-1). RustCrypto, pure Rust.
-rsa = "0.9"
+rsa = "0.10"
+crypto-bigint = { version = "0.7", features = ["alloc"] }
+getrandom = { version = "0.4", features = ["sys_rng"] }
 aes = "0.8"
 eax = "0.5"
 sha1 = "0.10"
