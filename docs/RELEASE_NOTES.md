@@ -4,6 +4,12 @@ A remote desktop client for GNOME, for Linux machines that run GNOME Remote
 Desktop, xrdp, KRdp or a VNC server, and for Macs. Each section below is
 what a release brought; the detail is in the commit history.
 
+## What's new in 1.9.1
+
+### Fixes:
+
+- published security flaws in the encryption libraries for VNC and SSH
+
 ## What's new in 1.9.0
 
 ### New features:

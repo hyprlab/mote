@@ -2622,7 +2622,7 @@ dependencies = [
 
 [[package]]
 name = "mote"
-version = "1.9.0"
+version = "1.9.1"
 dependencies = [
  "aes 0.8.4",
  "bzip2",

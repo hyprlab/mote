@@ -4,7 +4,7 @@
 %global debug_package %{nil}
 
 Name:           mote
-Version:        1.9.0
+Version:        1.9.1
 Release:        1%{?dist}
 Summary:        Connect to Linux desktops over RDP and VNC
 License:        AGPL-3.0-or-later
@@ -73,6 +73,9 @@ done
 %{_datadir}/icons/hicolor/symbolic/apps/%{appid}-symbolic.svg
 
 %changelog
+* Tue Dec 29 2026 Hyprlab <hyprlab@proton.me> - 1.9.1-1
+- Encryption libraries updated for their published security fixes
+
 * Thu Dec 24 2026 Hyprlab <hyprlab@proton.me> - 1.9.0-1
 - Update alerts in the rail and fixed resolutions for sessions
 
